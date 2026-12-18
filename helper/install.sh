@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Builds "Duo Appearance.app" (a background helper) and runs it at login.
+# It serves the system appearance to the theme and restores the theme and icon after Spotify updates.
 # Usage: install.sh            install or update
 #        install.sh uninstall  remove the helper
 set -euo pipefail
@@ -20,6 +21,15 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$HOME/Library/LaunchAgents"
 swiftc -O "$here/DuoAppearance.swift" -o "$app/Contents/MacOS/duo-appearance"
 
+# The icon the helper restores after Spotify updates.
+icon=$(mktemp -d)
+xcrun actool "$here/../icon/AppIcon.icon" --compile "$icon" --platform macosx --minimum-deployment-target 11.0 \
+  --app-icon AppIcon --output-partial-info-plist "$icon/partial.plist" >/dev/null
+mkdir -p "$app/Contents/Resources"
+cp "$icon/Assets.car" "$app/Contents/Resources/SpotifyAssets.car"
+cp "$icon/AppIcon.icns" "$app/Contents/Resources/SpotifyIcon.icns"
+rm -rf "$icon"
+
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -33,7 +43,9 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign - "$app"
+# A real identity keeps the App Management grant across rebuilds; ad-hoc signatures lose it each time.
+identity=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application|Apple Development/ { print $2; exit }')
+codesign --force --sign "${identity:--}" "$app"
 
 cat > "$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
