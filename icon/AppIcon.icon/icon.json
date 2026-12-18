@@ -1,0 +1,18 @@
+{
+  "fill-specializations" : [
+    { "value" : { "solid" : "srgb:0.11765,0.84314,0.37647,1.00000" } },
+    { "appearance" : "dark", "value" : { "solid" : "srgb:0.08235,0.53333,0.24314,1.00000" } }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        { "glass" : false, "image-name" : "waves.png", "name" : "waves",
+          "position" : { "scale" : 1, "translation-in-points" : [0, 0] } }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0 }
+    }
+  ],
+  "supported-platforms" : { "squares" : ["macOS"] }
+}

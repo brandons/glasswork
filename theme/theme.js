@@ -1,0 +1,419 @@
+// Duo: follows the macOS light/dark appearance.
+// Spotify forces its web view into dark mode, so prefers-color-scheme always reports dark.
+// The duo-appearance helper (see install.sh) serves the real system appearance on localhost.
+(function Duo() {
+  const ENDPOINT = "http://127.0.0.1:47391";
+  const root = document.documentElement;
+  const LIGHT_CLASS = "duo-light";
+  // Text printed directly on photos stays white, as it does over photos in macOS.
+  const KEEP_DARK = [
+    ".main-nowPlayingView-container [style*=background-image]",
+    "[data-testid=artist-page] [data-testid=entity-header]",
+    ".main-view-container:has([data-testid=background-image]) [data-testid=entity-header]",
+    // Photos with a dark scrim set inline, like the artist About card.
+    "[style*='background-image: linear-gradient'][style*='url(']",
+  ];
+
+  // Spotify ships a complete light palette (.encore-light-theme) that it never uses on desktop.
+  // Re-target those rules at the root so light mode uses Spotify's own light tokens. spicetify's
+  // replace_colors turned their hex values into --spice-* vars, which Duo flips in light mode, so
+  // resolve them to the dark-mode literals first.
+  function buildLightTokens() {
+    const wasLight = root.classList.contains(LIGHT_CLASS);
+    root.classList.remove(LIGHT_CLASS);
+    // getComputedStyle is live: copy the dark values out before light mode comes back on.
+    const cs = getComputedStyle(root);
+    const dark = {};
+    for (const name of [...cs].filter((n) => n.startsWith("--spice-"))) dark[name] = cs.getPropertyValue(name).trim();
+    root.classList.toggle(LIGHT_CLASS, wasLight);
+    const spice = (name) => dark[`--spice-${name}`] ?? "";
+    const resolve = (text) =>
+      text
+        .replace(/var\(--spice-rgb-([a-z-]+)\)/g, (_, n) => spice(`rgb-${n}`))
+        .replace(/var\(--spice-([a-z-]+)\)/g, (_, n) => spice(n));
+
+    let css = "";
+    let darkTokens = "";
+    const lightAnimations = new Set();
+    const animated = [];
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSKeyframesRule) {
+          const light = lightKeyframes(rule);
+          if (light) { css += light; lightAnimations.add(rule.name); }
+          continue;
+        }
+        if (rule.cssRules && !rule.selectorText) { walk(rule.cssRules); continue; }
+        if (rule.style?.animationName) animated.push(rule);
+        if (!rule.selectorText) continue;
+        if (rule.selectorText.replace(/\s*,\s*/g, ",") === ".encore-dark-theme,.encore-dark-theme .encore-base-set") {
+          darkTokens = resolve(rule.style.cssText);
+          continue;
+        }
+        const light = lightFade(rule) + lightShadow(rule) + lightTint(rule) + lightPlaceholder(rule) + lightGrayText(rule);
+        if (light) { css += light; continue; }
+        if (!rule.selectorText.includes(".encore-light-theme")) continue;
+        const selector = rule.selectorText
+          .split(",")
+          .filter((s) => s.includes(".encore-light-theme"))
+          // Spotify also nests .encore-light-theme islands (white arrow buttons) inside the dark UI;
+          // they would read the flipped --spice-* values, so they get the resolved light tokens too.
+          .map((s) => s.trim().replace(/^\.encore-light-theme/, `:is(html.${LIGHT_CLASS}, html.${LIGHT_CLASS} .encore-light-theme)`))
+          .join(",");
+        css += `${selector}{${resolve(rule.style.cssText)}}\n`;
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      if (sheet.ownerNode?.id?.startsWith("duo-")) continue;
+      try { walk(sheet.cssRules); } catch { /* cross-origin sheet */ }
+    }
+    for (const rule of animated) {
+      const name = rule.style.animationName;
+      if (!lightAnimations.has(name)) continue;
+      const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+      css += `${selector}{animation-name:${name}-duo-light}\n`;
+    }
+    // "Inverted" pieces (selected chips, tooltips) are white in dark mode, so they go dark in light mode.
+    if (darkTokens) css += `html.${LIGHT_CLASS}.${LIGHT_CLASS} .encore-inverted-light-set.encore-inverted-light-set{${darkTokens}color:var(--text-base)}\n`;
+    if (darkTokens) {
+      const selector = KEEP_DARK.flatMap((s) => s.split(",")).map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+      css += `${selector}{${darkTokens}color:var(--text-base)}\n`;
+    }
+    return css;
+  }
+
+  // Spotify writes blacks both as rgba() and as short/long hex (#0009, #00000080); normalize to rgba.
+  const rgbaBlack = (text) =>
+    text
+      .replace(/#0{6}([0-9a-f]{2})\b/gi, (m, a) => `rgba(0, 0, 0, ${+(parseInt(a, 16) / 255).toFixed(3)})`)
+      .replace(/#000([0-9a-f])\b/gi, (m, a) => `rgba(0, 0, 0, ${+(parseInt(a + a, 16) / 255).toFixed(3)})`)
+      .replace(/#121212([0-9a-f]{2})\b/gi, (m, a) => `rgba(18, 18, 18, ${+(parseInt(a, 16) / 255).toFixed(3)})`);
+
+  // Spotify shades headers, the Now Playing canvas and scroll edges with black gradients. Light mode
+  // gets the same gradients in white, so those areas fade to the page instead of to black.
+  // Black and Spotify's #121212 page color (shelf edge fades use it at 70%).
+  const DARK = /rgba\((?:0, 0, 0|18, 18, 18), ([\d.]+)\)|oklch\(0\.18 0 0( \/ [\d.]+)?\)/g;
+  function lightFade(rule) {
+    // Gradients set through the `background` shorthand with var() stops leave backgroundImage empty.
+    const source = rule.style.backgroundImage || (/gradient/.test(rule.style.background) ? rule.style.background : "");
+    const image = rgbaBlack(source).replace(/oklch\(18% 0 0\s*(?:\/\s*([\d.]+))?\)/g,
+      (m, a) => (a === undefined ? "oklch(0.18 0 0)" : `oklch(0.18 0 0 / ${a})`));
+    if (!image || !image.includes("gradient") || !new RegExp(DARK.source).test(image)) return "";
+    // Black scrims exist to make white type readable; a white one only needs to be half as strong
+    // to do the same for black type, and keeps artwork visible.
+    // Header scrims (black fading into the page color) keep full strength so tinted headers read
+    // as a pale wash, like playlist headers; other fades are halved.
+    const header = image.includes("var(--background-base)");
+    const soften = (alpha) => (alpha >= 1 || header ? alpha : +(alpha * 0.5).toFixed(3));
+    const light = image.replace(DARK, (m, a, oa) =>
+      a !== undefined
+        ? `rgba(255, 255, 255, ${soften(+a)})`
+        : `oklch(1 0 0${oa || ""})`); // Now Playing canvas: full strength, its title sits right on the video
+    const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+    return `${selector}{background-image:${light}}\n`;
+  }
+
+  // Translucent black fills (card tints, hover overlays, dimmers) become the same amount of white.
+  // Some text is a hardcoded light gray (#ccc on the empty Listening activity panel): unreadable on white.
+  function lightGrayText(rule) {
+    const m = (rule.style.color || "").match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+    if (!m || m[1] !== m[2] || m[2] !== m[3] || +m[1] < 150 || +m[1] > 235) return "";
+    const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+    return `${selector}{color:rgb(${255 - m[1]}, ${255 - m[1]}, ${255 - m[1]})}\n`;
+  }
+
+  // Loading rows are a dark gray skeleton image; inverted they become a light gray one.
+  function lightPlaceholder(rule) {
+    if (!(rule.style.backgroundImage || "").includes("--placeholder-image")) return "";
+    const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+    return `${selector}{filter:invert(1)}\n`;
+  }
+
+  function lightTint(rule) {
+    const bg = rule.style.backgroundColor || "";
+    const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+    // Selection/active fills are "text color at 30%": white-on-black reads soft, black-on-white reads heavy.
+    const text = bg.match(/^rgba\(var\(--spice-rgb-text\), ?([\d.]+)\)$/);
+    if (text && +text[1] >= 0.2) return `${selector}{background-color:rgba(0, 0, 0, ${+(text[1] * 0.35).toFixed(3)})}\n`;
+    const m = rgbaBlack(bg).match(/^rgba\(0, 0, 0, ([\d.]+)\)$/);
+    if (!m || +m[1] >= 1) return "";
+    return `${selector}{background-color:rgba(255, 255, 255, ${m[1]})}\n`;
+  }
+
+  // Black shadows tuned for a black UI turn into grey smudges on white. Drop the big ambient glows
+  // (behind artwork) and keep small elevation shadows at a quarter strength, like macOS light mode.
+  function lightShadow(rule) {
+    const soft = softShadow(rule.style.boxShadow);
+    if (soft === null) return "";
+    const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+    return `${selector}{box-shadow:${soft}}\n`;
+  }
+
+  // Black shadows read as smudges on white: drop wide glows, keep tight ones at a quarter strength.
+  function softShadow(text) {
+    const shadow = rgbaBlack(text || "");
+    if (!/rgba?\(0, 0, 0/.test(shadow) || shadow.includes("var(")) return null;
+    const layers = shadow.split(/,(?![^(]*\))/).map((s) => s.trim());
+    const kept = layers.flatMap((layer) => {
+      if (!/rgba?\(0, 0, 0/.test(layer)) return [layer];
+      const lengths = layer.replace(/rgba?\([^)]*\)/, "").match(/-?[\d.]+px|\b0\b/g) || [];
+      if (parseFloat(lengths[2] || "0") >= 24) return [];
+      return [layer.replace(/rgba?\(0, 0, 0(?:, ([\d.]+))?\)/, (m, a) => `rgba(0, 0, 0, ${+((a === undefined ? 1 : +a) * 0.25).toFixed(3)})`)];
+    });
+    return kept.length ? kept.join(", ") : "none";
+  }
+
+  // Scroll-in headers (Now Playing) animate their shadow, which plain rules can't override, so
+  // light mode swaps in a copy of the animation with soft shadows.
+  function lightKeyframes(rule) {
+    let changed = false;
+    const frames = [...rule.cssRules].map((frame) => {
+      const soft = softShadow(frame.style.boxShadow);
+      if (soft === null) return frame.cssText;
+      changed = true;
+      return `${frame.keyText}{${frame.style.cssText.replace(/box-shadow:[^;]*;?/, `box-shadow:${soft};`)}}`;
+    });
+    return changed ? `@keyframes ${rule.name}-duo-light{${frames.join("")}}\n` : "";
+  }
+
+  function installTokens() {
+    const css = buildLightTokens();
+    if (!css) return false;
+    let style = document.getElementById("duo-light-tokens");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "duo-light-tokens";
+      document.head.appendChild(style);
+    }
+    style.textContent = css;
+    syncMiniPlayer();
+    return true;
+  }
+
+  // The mini player is a separate Picture-in-Picture document with its own stylesheets, and its
+  // .encore-dark-theme sits on an inner element rather than <html>, so light tokens must target that too.
+  // Its stylesheet also hardcodes white text and paints an artwork-tinted dark gradient inline.
+  const MINI_CSS = `
+html.${LIGHT_CLASS} body { background: #ffffff; }
+html.${LIGHT_CLASS} .encore-dark-theme, html.${LIGHT_CLASS} [style*="background: linear-gradient(rgb"] { background: #ffffff !important; }
+html.${LIGHT_CLASS} [style*="--background-base"]::before { opacity: 0.4; }
+html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo-overlay * { color: #000000 !important; }
+`;
+  function syncMiniPlayer() {
+    const doc = window.documentPictureInPicture?.window?.document;
+    const tokens = document.getElementById("duo-light-tokens");
+    if (!doc?.head || !tokens) return;
+    let style = doc.getElementById("duo-light-tokens");
+    if (!style) {
+      style = doc.createElement("style");
+      style.id = "duo-light-tokens";
+      doc.head.append(style);
+    }
+    const css = tokens.textContent.replaceAll(
+      `:is(html.${LIGHT_CLASS}, html.${LIGHT_CLASS} .encore-light-theme)`,
+      `:is(html.${LIGHT_CLASS}, html.${LIGHT_CLASS} .encore-light-theme, html.${LIGHT_CLASS} .encore-dark-theme)`,
+    ) + MINI_CSS;
+    if (style.textContent !== css) style.textContent = css;
+    // Theme variables and user.css, so accents and the light palette match the main window.
+    for (const name of ["colors.css", "user.css"]) {
+      const source = document.querySelector(`link[href="${name}"]`);
+      if (source && !doc.querySelector(`link[data-duo="${name}"]`)) {
+        const link = doc.createElement("link");
+        link.rel = "stylesheet";
+        link.href = source.href;
+        link.dataset.duo = name;
+        doc.head.append(link);
+      }
+    }
+    doc.documentElement.classList.toggle(LIGHT_CLASS, root.classList.contains(LIGHT_CLASS));
+  }
+
+  function watchMiniPlayer() {
+    const pip = window.documentPictureInPicture;
+    if (!pip) return;
+    pip.addEventListener("enter", () => syncMiniPlayer());
+    syncMiniPlayer();
+  }
+
+  function apply(mode) {
+    const light = mode === "light";
+    if (light === root.classList.contains(LIGHT_CLASS)) return;
+    root.classList.add("duo-switching");
+    root.classList.toggle(LIGHT_CLASS, light);
+    syncMiniPlayer();
+    setTimeout(() => root.classList.remove("duo-switching"), 400);
+  }
+
+  // Appearance setting: "auto" follows macOS through the Duo Appearance helper; without the
+  // helper there is no way to see the system appearance, so auto falls back to dark.
+  const APPEARANCE = "duo:appearance";
+  let systemMode = null;
+  const appearance = () => localStorage.getItem(APPEARANCE) || "auto";
+  function applyAppearance() {
+    const pref = appearance();
+    apply(pref === "auto" ? systemMode || "dark" : pref);
+  }
+
+  function connect() {
+    const events = new EventSource(`${ENDPOINT}/events`);
+    events.onmessage = (e) => {
+      systemMode = e.data.trim();
+      applyAppearance();
+    };
+    // EventSource retries on its own; until the helper answers, auto mode stays dark.
+    events.onerror = () => {
+      if (events.readyState === EventSource.CLOSED) setTimeout(connect, 5000);
+    };
+  }
+
+  // Spotify loads each view's CSS lazily (Home, Search, ...); rescan whenever a stylesheet arrives.
+  function watchStylesheets() {
+    let pending = 0;
+    const rescan = () => {
+      clearTimeout(pending);
+      pending = setTimeout(installTokens, 50);
+    };
+    new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.id?.startsWith("duo-")) continue;
+          if (node.tagName === "LINK" && node.rel === "stylesheet") node.addEventListener("load", rescan, { once: true });
+          else if (node.tagName === "STYLE") rescan();
+        }
+      }
+    }).observe(document.head, { childList: true });
+  }
+
+  // Clutter filters, set from a "Theme" section the theme adds to Spotify's Settings page.
+  const FILTERS = [
+    { key: "podcasts", label: "Hide podcasts and shows", detail: "Removes podcast and show shelves from Home." },
+    { key: "audiobooks", label: "Hide audiobooks", detail: "Removes audiobook shelves from Home." },
+    { key: "promotions", label: "Hide promotions", detail: "Removes banners like Meet DJ from Home." },
+    { key: "studio", label: "Hide Spotify Studio", detail: "Removes the Studio button from the top bar." },
+  ];
+  const STORE = "duo:home-filters";
+  const loadFilters = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+
+  function applyFilters() {
+    const on = loadFilters();
+    for (const { key } of FILTERS) root.classList.toggle(`duo-hide-${key}`, !!on[key]);
+  }
+
+  // Shelves carry no type, so classify each by where its cards link.
+  function tagHome() {
+    const home = document.querySelector(".main-home-content");
+    if (!home) return;
+    for (const section of home.querySelectorAll(":scope > section")) {
+      let kind = "";
+      if (section.dataset.testid !== "component-shelf") {
+        if (!section.querySelector("a[href^='/playlist/'], a[href^='/collection/']")) kind = "promotions";
+      } else {
+        const hrefs = [...section.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
+        if (hrefs.some((h) => /^\/(author|audiobook)\//.test(h))) kind = "audiobooks";
+        else if (hrefs.some((h) => /^\/(show|episode)\//.test(h))) kind = "podcasts";
+      }
+      if (kind) section.dataset.duoKind = kind;
+      else delete section.dataset.duoKind;
+    }
+    const chips = { Podcasts: "podcasts", Audiobooks: "audiobooks" };
+    for (const chip of document.querySelectorAll(".Root__main-view .e-101111-legacy-chip")) {
+      const kind = chips[chip.textContent.trim()];
+      if (kind) chip.dataset.duoKind = kind;
+    }
+  }
+
+  // Built from clones of Spotify's own section and switch so it matches the page around it.
+  function addSettings() {
+    const page = document.querySelector("[data-testid=settings-page]");
+    if (!page || page.querySelector("#duo-settings")) return;
+    const input = page.querySelector("[data-settings-row] input[type=checkbox]");
+    const templateRow = input?.closest("[data-settings-row]");
+    const templateSection = templateRow?.closest("[data-testid=settings-page] > div");
+    const heading = templateSection?.querySelector("h2");
+    if (!templateRow || !heading) return;
+    const section = templateSection.cloneNode(false);
+    section.id = "duo-settings";
+    const title = heading.cloneNode(false);
+    title.textContent = "Theme";
+    section.append(title);
+    const selectRow = page.querySelector("[data-settings-row] select")?.closest("[data-settings-row]");
+    if (selectRow) {
+      const row = selectRow.cloneNode(true);
+      const name = row.querySelector("label");
+      name.textContent = "Appearance";
+      name.id = "duo-appearance-label";
+      name.classList.replace("encore-internal-color-text-subdued", "encore-internal-color-text-base");
+      const select = row.querySelector("select");
+      select.id = "duo-appearance";
+      select.setAttribute("aria-labelledby", name.id);
+      select.replaceChildren(
+        ...[
+          ["auto", systemMode ? "Automatic" : "Automatic (needs the Duo Appearance helper)"],
+          ["light", "Light"],
+          ["dark", "Dark"],
+        ].map(([value, label]) => new Option(label, value)),
+      );
+      select.value = appearance();
+      select.addEventListener("change", () => {
+        localStorage.setItem(APPEARANCE, select.value);
+        applyAppearance();
+      });
+      section.append(row);
+    }
+    const on = loadFilters();
+    for (const { key, label, detail } of FILTERS) {
+      const row = templateRow.cloneNode(true);
+      const [text, control] = row.children;
+      const [name, description] = text.children;
+      [...text.children].slice(2).forEach((el) => el.remove());
+      name.textContent = label;
+      name.classList.replace("encore-internal-color-text-subdued", "encore-internal-color-text-base");
+      name.id = `duo-filter-${key}-label`;
+      description.textContent = detail;
+      const box = control.querySelector("input");
+      box.id = `duo-filter-${key}`;
+      box.setAttribute("aria-labelledby", name.id);
+      box.checked = !!on[key];
+      box.addEventListener("change", () => {
+        const next = loadFilters();
+        next[key] = box.checked;
+        localStorage.setItem(STORE, JSON.stringify(next));
+        applyFilters();
+      });
+      section.append(row);
+    }
+    const display = [...page.querySelectorAll(":scope > div > h2")].find((h) => h.textContent.trim() === "Display");
+    (display ? display.parentElement : templateSection).after(section);
+  }
+
+  function watchPages() {
+    let pending = 0;
+    new MutationObserver(() => {
+      if (pending) return;
+      pending = setTimeout(() => { pending = 0; tagHome(); addSettings(); }, 50);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  // The window is always dark to macOS, so its inactive traffic lights are faint outlines meant for a
+  // dark frame. In light mode, solid gray dots sit underneath; the active lights are opaque and cover them.
+  function addTrafficLightBacking() {
+    const backing = document.createElement("div");
+    backing.id = "duo-traffic-lights";
+    backing.innerHTML = "<span></span><span></span><span></span>";
+    document.body.append(backing);
+    const fit = () => root.classList.toggle("duo-fullscreen", innerHeight >= screen.height);
+    addEventListener("resize", fit);
+    fit();
+  }
+
+  (function start() {
+    if (!document.head || !document.body || !installTokens()) return setTimeout(start, 100);
+    watchStylesheets();
+    applyFilters();
+    applyAppearance();
+    watchPages();
+    addTrafficLightBacking();
+    watchMiniPlayer();
+    connect();
+  })();
+})();

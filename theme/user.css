@@ -1,0 +1,259 @@
+/* Duo: stock Spotify in dark mode, an inverted Spotify in light mode. Layout and type are untouched. */
+
+/* Colors that Spotify hardcodes outside its token system (spicetify turned them into --spice-*). */
+html.duo-light {
+  /* Artwork sits flat on white; the 60px black glow Spotify puts behind it reads as a smudge. */
+  --entity-image-box-shadow: none;
+
+  --spice-text: #000000;
+  --spice-subtext: #656565;
+  --spice-main: #ffffff;
+  --spice-main-elevated: #ffffff;
+  --spice-highlight: #f5f5f5;
+  --spice-highlight-elevated: #ebebeb;
+  --spice-sidebar: #ffffff;
+  --spice-player: #ffffff;
+  --spice-card: #f0f0f0;
+  --spice-shadow: #000000;
+  --spice-selected-row: #000000;
+  --spice-button-disabled: #b3b3b3;
+  --spice-tab-active: #e2e2e2;
+  --spice-misc: #818181;
+
+  --spice-rgb-text: 0, 0, 0;
+  --spice-rgb-subtext: 101, 101, 101;
+  --spice-rgb-main: 255, 255, 255;
+  --spice-rgb-main-elevated: 255, 255, 255;
+  --spice-rgb-highlight: 245, 245, 245;
+  --spice-rgb-highlight-elevated: 235, 235, 235;
+  --spice-rgb-sidebar: 255, 255, 255;
+  --spice-rgb-player: 255, 255, 255;
+  --spice-rgb-card: 240, 240, 240;
+  --spice-rgb-selected-row: 0, 0, 0;
+  --spice-rgb-button-disabled: 179, 179, 179;
+  --spice-rgb-tab-active: 226, 226, 226;
+  --spice-rgb-misc: 129, 129, 129;
+}
+
+/* Cross-fade when macOS flips appearance, then get out of the way. */
+html.duo-switching,
+html.duo-switching * {
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, fill 300ms ease !important;
+}
+
+/* The app frame is black in dark mode; invert it to a soft gray so white panels still read as panels.
+   Not via --spice-sidebar: Spotify also uses that var as the dark-on-light text color of inverted chips. */
+html.duo-light .Root__top-container,
+html.duo-light .Root__globalNav,
+html.duo-light .Root__now-playing-bar,
+html.duo-light .Root__nav-bar {
+  background-color: #f6f6f6;
+}
+
+/* Playlist/album headers: Spotify darkens the artwork color with black overlays so white type reads.
+   In light mode, veil it with white instead so the black type reads, and fade the action bar the same way. */
+html.duo-light .main-entityHeader-backgroundColor:not(.main-entityHeader-overlay) {
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.6);
+}
+html.duo-light .main-entityHeader-overlay {
+  background: none;
+}
+html.duo-light .main-actionBarBackground-background {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.6) 0%, var(--background-base) 100%);
+}
+
+/* Lyrics card: Spotify tints it with a dark shade of the artwork. Lighten the tint and the type. */
+html.duo-light [data-testid=lyrics-npv-section] {
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.82);
+  --lyrics-color-active: #000 !important;
+  --lyrics-color-inactive: rgba(0, 0, 0, 0.55) !important;
+  --lyrics-color-passed: #000 !important;
+}
+
+/* Sticky title bar that appears when a playlist scrolls: same white veil as its header,
+   and Spotify's black scrim over it turned white. */
+html.duo-light .main-topBar-background {
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.6);
+}
+html.duo-light .main-topBar-overlay {
+  background-color: rgba(255, 255, 255, 0.6);
+  --text-base: #000000;
+  --essential-base: #000000;
+  color: #000000;
+}
+
+/* Header metadata ("60 songs, 2 hr 56 min") is hardcoded to translucent white. */
+html.duo-light [style*="--text-subdued: rgba(255, 255, 255"] {
+  --text-subdued: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Spotify's light palette uses a dark forest green for accents; keep the brand greens instead. */
+html.duo-light,
+html.duo-light .encore-base-set {
+  --text-bright-accent: #1db954 !important;
+  --text-positive: #1db954 !important;
+  --essential-bright-accent: #1ed760 !important;
+  --essential-positive: #1ed760 !important;
+}
+
+/* Your own playlists draw their header from a mixing gradient in the artwork color. */
+html.duo-light .playlist-playlist-mixingBackground {
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.6);
+}
+
+/* Header metadata gets a pale tint of the artwork as its secondary text color. */
+html.duo-light .main-entityHeader-metaData {
+  --text-subdued: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* "Over media" buttons (Add / Mix / Name & details) are white for sitting on artwork. Headers are
+   light now, so they take dark text, except on photo headers (artists, made-for-you mixes). */
+html.duo-light .encore-over-media-set {
+  --text-base: #000000 !important;
+  --essential-base: #000000 !important;
+  --text-subdued: rgba(0, 0, 0, 0.7) !important;
+  --essential-subdued: rgba(0, 0, 0, 0.55) !important;
+  --background-tinted-base: rgba(0, 0, 0, 0.06) !important;
+  --background-tinted-highlight: rgba(0, 0, 0, 0.1) !important;
+  --background-tinted-press: rgba(0, 0, 0, 0.14) !important;
+}
+html.duo-light [data-testid=artist-page] [data-testid=entity-header] .encore-over-media-set,
+html.duo-light .main-view-container:has([data-testid=background-image]) [data-testid=entity-header] .encore-over-media-set {
+  --text-base: #ffffff !important;
+  --essential-base: #ffffff !important;
+  --text-subdued: rgba(255, 255, 255, 0.7) !important;
+  --essential-subdued: rgba(255, 255, 255, 0.55) !important;
+  --background-tinted-base: rgba(255, 255, 255, 0.1) !important;
+  --background-tinted-highlight: rgba(255, 255, 255, 0.14) !important;
+  --background-tinted-press: rgba(255, 255, 255, 0.2) !important;
+}
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-metaData,
+html.duo-light [data-testid=artist-page] .main-entityHeader-metaData {
+  --text-subdued: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Shelf edge fades take their color from these vars, which Spotify sets to a 70% #121212. */
+html.duo-light {
+  --carousel-start-chevron-gradient: rgba(255, 255, 255, 0.85) !important;
+  --carousel-end-chevron-gradient: rgba(255, 255, 255, 0.85) !important;
+}
+html.duo-light * {
+  --carousel-start-chevron-gradient: rgba(255, 255, 255, 0.85) !important;
+  --carousel-end-chevron-gradient: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Text on photo headers stays white all the way down; Spotify sets inline subdued colors there. */
+html.duo-light .main-view-container:has([data-testid=background-image]) [data-testid=entity-header] *,
+html.duo-light [data-testid=artist-page] [data-testid=entity-header] * {
+  --text-base: #ffffff !important;
+  --text-subdued: rgba(255, 255, 255, 0.7) !important;
+}
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText a,
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText span {
+  color: inherit;
+}
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText {
+  color: #ffffff;
+}
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText * {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText :is(h1, h1 *, a, [class*=bold], [class*=bold] *) {
+  color: #ffffff !important;
+}
+
+/* Artwork-tinted playlist headers: one pale wash from the header through the action bar, black text. */
+html.duo-light .playlist-playlist-playlistContent > div:first-child[style*="--background-base"] {
+  background-color: var(--background-base);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.6), #ffffff) !important;
+}
+html.duo-light .main-entityHeader-headerText [style*="--text-subdued"] {
+  --text-subdued: rgba(0, 0, 0, 0.7) !important;
+}
+html.duo-light .playlist-playlist-playlistDescription,
+html.duo-light .playlist-playlist-playlistDescription * {
+  color: rgba(0, 0, 0, 0.7);
+}
+html.duo-light .main-view-container:has([data-testid=background-image]) .playlist-playlist-playlistContent > div:first-child[style*="--background-base"] {
+  background-color: #ffffff;
+}
+
+/* Switches: the knob is drawn in the text color, which is black in light mode. */
+html.duo-light input[type=checkbox] ~ span > span:only-child {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Hide filters (Settings > Theme). */
+html.duo-hide-podcasts [data-duo-kind=podcasts],
+html.duo-hide-audiobooks [data-duo-kind=audiobooks],
+html.duo-hide-promotions [data-duo-kind=promotions] {
+  display: none !important;
+}
+
+/* Gray dots under the traffic lights; positions are where Spotify places them, in points. */
+#duo-traffic-lights { display: none; }
+html.duo-light:not(.duo-fullscreen) #duo-traffic-lights { display: block; }
+#duo-traffic-lights span {
+  position: fixed;
+  top: 24.75px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d6d6d6;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 2147483647;
+}
+#duo-traffic-lights span:nth-child(1) { left: 20.25px; }
+#duo-traffic-lights span:nth-child(2) { left: 42.75px; }
+#duo-traffic-lights span:nth-child(3) { left: 65.25px; }
+html.duo-hide-studio .main-actionButtons > span:has(> button[aria-label=Studio]),
+html.duo-hide-studio button[aria-label=Studio] {
+  display: none !important;
+}
+
+/* Dark mode matches macOS: #1E1E1E content on a #282828 window background. */
+html:not(.duo-light) .Root__top-container,
+html:not(.duo-light) .Root__globalNav,
+html:not(.duo-light) .Root__now-playing-bar,
+html:not(.duo-light) .Root__nav-bar {
+  background-color: #282828;
+}
+
+/* Scrollbars: thin rounded Mac-style knobs that widen with a faint track on hover. */
+.os-theme-spotify.os-scrollbar {
+  --os-size: 12px;
+  --os-padding-perpendicular: 2px;
+  --os-padding-axis: 2px;
+  --os-handle-border-radius: 999px;
+  --os-handle-perpendicular-size: 70%;
+  --os-handle-perpendicular-size-hover: 100%;
+  --os-handle-perpendicular-size-active: 100%;
+  --os-handle-bg: rgba(255, 255, 255, 0.4);
+  --os-handle-bg-hover: rgba(255, 255, 255, 0.5);
+  --os-handle-bg-active: rgba(255, 255, 255, 0.6);
+  --os-track-border-radius: 999px;
+  --os-track-bg-hover: rgba(255, 255, 255, 0.06);
+  --os-track-bg-active: rgba(255, 255, 255, 0.06);
+}
+html.duo-light .os-theme-spotify.os-scrollbar {
+  --os-handle-bg: rgba(0, 0, 0, 0.4);
+  --os-handle-bg-hover: rgba(0, 0, 0, 0.5);
+  --os-handle-bg-active: rgba(0, 0, 0, 0.6);
+  --os-track-bg-hover: rgba(0, 0, 0, 0.04);
+  --os-track-bg-active: rgba(0, 0, 0, 0.04);
+}
+
+/* Action bar over tinted headers: crisp black icons and a light outlined pill instead of gray-on-color. */
+html.duo-light .main-actionBar-ActionBarRow > * > button:not([data-testid=play-button]):not(:hover),
+html.duo-light .main-actionBar-ActionBarRow button[aria-label^="More options"]:not(:hover),
+html.duo-light .main-actionBar-ActionBarRow button[aria-label*="huffle"]:not(:hover) {
+  color: rgba(0, 0, 0, 0.72) !important;
+}
+html.duo-light .main-actionBar-ActionBarRow button.e-101111-legacy-button--small,
+html.duo-light .main-actionBar-ActionBarRow button[data-encore-id=buttonSecondary] {
+  background-color: rgba(255, 255, 255, 0.7) !important;
+  border-color: rgba(0, 0, 0, 0.14) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
