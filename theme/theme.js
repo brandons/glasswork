@@ -244,15 +244,23 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     setTimeout(() => root.classList.remove("duo-switching"), 400);
   }
 
-  // Appearance setting: "auto" follows macOS through the Duo Appearance helper; without the
-  // helper there is no way to see the system appearance, so auto falls back to dark.
+  // Appearance setting: "auto" follows macOS. Stock Spotify forces its window dark, so the page
+  // always reports dark and only the Duo Appearance helper knows the real setting; once the helper
+  // has patched that out, the page's own color scheme is accurate and wins.
   const APPEARANCE = "duo:appearance";
+  const scheme = matchMedia("(prefers-color-scheme: dark)");
   let systemMode = null;
   const appearance = () => localStorage.getItem(APPEARANCE) || "auto";
+  const windowFollowsSystem = () => !scheme.matches || systemMode === "dark";
   function applyAppearance() {
     const pref = appearance();
-    apply(pref === "auto" ? systemMode || "dark" : pref);
+    const auto = windowFollowsSystem() ? (scheme.matches ? "dark" : "light") : systemMode || "dark";
+    apply(pref === "auto" ? auto : pref);
+    // The window chrome (border, traffic lights) is dark whenever the page's scheme is; in light mode
+    // that needs the painted backing behind the traffic lights.
+    root.classList.toggle("duo-dark-chrome", scheme.matches);
   }
+  scheme.addEventListener("change", applyAppearance);
 
   function connect() {
     const events = new EventSource(`${ENDPOINT}/events`);
@@ -348,7 +356,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       select.setAttribute("aria-labelledby", name.id);
       select.replaceChildren(
         ...[
-          ["auto", systemMode ? "Automatic" : "Automatic (needs the Duo Appearance helper)"],
+          ["auto", systemMode || !scheme.matches ? "Automatic" : "Automatic (needs the Duo Appearance helper)"],
           ["light", "Light"],
           ["dark", "Dark"],
         ].map(([value, label]) => new Option(label, value)),

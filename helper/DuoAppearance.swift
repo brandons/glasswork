@@ -71,8 +71,11 @@ final class Agent: NSObject {
   }
 }
 
-// Spotify updates install a fresh app bundle, dropping the Spicetify patch and Duo's icon.
-// On each Spotify launch, check both and put back what's missing. Reapplying the theme means quitting
+// Spotify updates install a fresh app bundle, dropping the Spicetify patch, Duo's icon, and the
+// window patch: Spotify passes Chromium's force-dark-mode switch, which makes macOS draw its window
+// chrome (border, traffic lights) dark whatever the system setting is. Renaming the switch in the
+// binary turns that off; the app is then re-signed with the user's own certificate.
+// On each Spotify launch, check all three and put back what's missing. Reapplying the theme means quitting
 // and reopening Spotify; that happens at most once per Spotify version, so a failure can't loop.
 final class Repairer: NSObject {
   private let spotify = URL(fileURLWithPath: "/Applications/Spotify.app")
@@ -119,28 +122,65 @@ final class Repairer: NSObject {
     return (try? Data(contentsOf: spotify.appendingPathComponent("Contents/Resources/\(name)"))) != want
   }
 
+  private var binary: URL { spotify.appendingPathComponent("Contents/MacOS/Spotify") }
+  private let forceDark = Data("force-dark-mode\0".utf8)
+
+  private var windowUnpatched: Bool {
+    (try? Data(contentsOf: binary, options: .mappedIfSafe))?.range(of: forceDark) != nil
+  }
+
   private var spotifyVersion: String {
     Bundle(url: spotify)?.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
   }
 
   private func repairIfNeeded(running: Bool) {
     guard !busy, FileManager.default.fileExists(atPath: spotify.path) else { return }
-    let theme = themeMissing, icon = iconMissing
-    guard theme || icon else { return }
+    let theme = themeMissing, icon = iconMissing, window = windowUnpatched
+    guard theme || icon || window else { return }
     let version = spotifyVersion, key = "repairedVersion"
     guard UserDefaults.standard.string(forKey: key) != version else { return }
     UserDefaults.standard.set(version, forKey: key)
     busy = true
     defer { busy = false }
-    note("Spotify \(version) needs repair (theme: \(theme), icon: \(icon))")
-    if icon { installIcon() }
+    note("Spotify \(version) needs repair (theme: \(theme), icon: \(icon), window: \(window))")
+    let restart = running && (theme || window)
+    if restart { quitSpotify() }
     if theme {
-      if running { quitSpotify() }
       let status = spicetify(["-n", "backup", "apply"])
       if status != 0 { note("spicetify backup apply failed (\(status))") }
-      if running { NSWorkspace.shared.openApplication(at: spotify, configuration: .init()) }
     }
-    note("repair finished; theme ok: \(!themeMissing), icon ok: \(!iconMissing)")
+    if window { patchWindow() }
+    if icon { installIcon() }
+    sign()
+    if restart { NSWorkspace.shared.openApplication(at: spotify, configuration: .init()) }
+    note("repair finished; theme ok: \(!themeMissing), icon ok: \(!iconMissing), window ok: \(!windowUnpatched)")
+  }
+
+  private func patchWindow() {
+    guard var data = try? Data(contentsOf: binary), let range = data.range(of: forceDark) else { return }
+    let backup = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Duo/original-binary")
+    try? FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
+    try? data.write(to: backup.appendingPathComponent("Spotify-\(spotifyVersion)"))
+    data.replaceSubrange(range, with: Data("duo-nodark-mode\0".utf8))
+    do { try data.write(to: binary) } catch { note("window patch failed: \(error.localizedDescription)") }
+  }
+
+  // Any change to the bundle breaks Spotify's signature; a modified binary won't launch unsigned.
+  // A stable identity also keeps Spotify's keychain access from asking again after every update.
+  private func sign() {
+    let pipe = Pipe()
+    let find = Process()
+    find.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+    find.arguments = ["find-identity", "-v", "-p", "codesigning"]
+    find.standardOutput = pipe
+    try? find.run()
+    find.waitUntilExit()
+    let out = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    let identity = out.split(separator: "\n")
+      .first { $0.contains("Developer ID Application") || $0.contains("Apple Development") }
+      .flatMap { $0.split(separator: "\"").dropFirst().first.map(String.init) } ?? "-"
+    let status = run("/usr/bin/codesign", ["--force", "--sign", identity, spotify.path])
+    if status != 0 { note("codesign failed (\(status))") }
   }
 
   private func quitSpotify() {

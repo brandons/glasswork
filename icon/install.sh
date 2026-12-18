@@ -22,3 +22,6 @@ touch /Applications/Spotify.app
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Spotify.app
 rm -rf "$(getconf DARWIN_USER_CACHE_DIR)com.apple.dock.iconcache"
 killall Dock
+# Changing resources breaks Spotify's signature seal; sign it again with the user's certificate.
+identity=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application|Apple Development/ { print $2; exit }')
+codesign --force --sign "${identity:--}" /Applications/Spotify.app

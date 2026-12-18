@@ -193,7 +193,7 @@ html.duo-hide-promotions [data-duo-kind=promotions] {
 
 /* Gray dots under the traffic lights; positions are where Spotify places them, in points. */
 #duo-traffic-lights { display: none; }
-html.duo-light:not(.duo-fullscreen) #duo-traffic-lights { display: block; }
+html.duo-light.duo-dark-chrome:not(.duo-fullscreen) #duo-traffic-lights { display: block; }
 #duo-traffic-lights span {
   position: fixed;
   top: 24.75px;
