@@ -1790,6 +1790,12 @@ html.duo-toolbar-mac.duo-searchfield-right .Root__right-sidebar:not(:has(.Root__
   visibility: hidden;
 }
 
+/* Clean scroll edges: Spotify shades both ends of every sideways-scrolling row (shelves, chip bars). */
+html.duo-no-edge-fades .search-searchCategory-contentArea::before,
+html.duo-no-edge-fades .search-searchCategory-contentArea::after {
+  display: none !important;
+}
+
 /* Sideways shelves run under both sidebars too, their first card still lined up with the page. */
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child section > .search-searchCategory-contentArea {
   margin-left: calc(-40px - var(--duo-page-inset, 0px)) !important;

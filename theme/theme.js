@@ -346,6 +346,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "social", label: "Hide Jam and friend activity", detail: "Removes the Listening activity button and Jam invitations." },
     { key: "arrowcursor", label: "Arrow cursor", detail: "Buttons and rows keep the arrow pointer, like other Mac apps.", className: "duo-arrow-cursor" },
     { key: "macshortcuts", label: "Mac keyboard shortcuts", detail: "⌘[ and ⌘] go back and forward, and ⌃⌘S shows or hides the sidebar, as in Finder and Music.", className: "duo-mac-shortcuts" },
+    { key: "edgefades", label: "Clean scroll edges", detail: "Rows that scroll sideways end cleanly, without shading over the artwork at their edges.", className: "duo-no-edge-fades" },
     { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "duo-compact-headers" },
     { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
     { key: "expandlyrics", label: "Expand lyrics in Now Playing", detail: "Opens the whole Lyrics card in the Now Playing sidebar for each song, instead of a short preview.", className: "duo-expand-lyrics" },
@@ -357,7 +358,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   ];
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
-    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "compactheaders"] },
+    { title: "", items: ["preset"] },
+    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "edgefades", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
@@ -379,6 +381,64 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   };
   const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
 
+  // Presets set every look and switch at once (Appearance stays the user's); "Custom" is any other mix.
+  const allLooks = (index) => Object.fromEntries(Object.entries(LOOKS).map(([key, { options }]) => [key, options[index][0]]));
+  const switches = (...keys) => Object.fromEntries(FILTERS.map(({ key }) => [key, keys.includes(key)]));
+  const PRESETS = [
+    {
+      key: "apple",
+      label: "Full Apple",
+      detail: "Every Mac option, plus the full cleanup: no podcasts, audiobooks, social features, Smart Shuffle or DJ, compact pages, and lyrics filled in from LRCLIB.",
+      looks: allLooks(1),
+      filters: switches(...FILTERS.map(({ key }) => key)),
+    },
+    {
+      key: "mac",
+      label: "Mac (recommended)",
+      detail: "Looks and behaves like a Mac app (toolbar, panes, floating player, system font and accent color), with all of Spotify's content left in place.",
+      looks: allLooks(1),
+      filters: switches("arrowcursor", "macshortcuts", "edgefades", "expandlyrics", "promotions", "studio", "preload", "instantart"),
+    },
+    {
+      key: "refined",
+      label: "Spotify, refined",
+      detail: "Spotify's own layout and green, with Mac text, menus, controls, shortcuts and faster pages.",
+      looks: { ...allLooks(0), font: "system", menus: "mac", controls: "mac" },
+      filters: switches("arrowcursor", "macshortcuts", "promotions", "preload", "instantart"),
+    },
+    {
+      key: "spotify",
+      label: "Stock Spotify",
+      detail: "Turns every Theme option off, so Spotify looks and works as it does without Duo.",
+      looks: allLooks(0),
+      filters: switches(),
+    },
+  ];
+  function currentPreset() {
+    const on = loadFilters();
+    return PRESETS.find((p) =>
+      Object.entries(p.looks).every(([key, value]) => look(key) === value) &&
+      Object.entries(p.filters).every(([key, value]) => !!on[key] === value));
+  }
+  function applyPreset(key) {
+    const preset = PRESETS.find((p) => p.key === key);
+    if (!preset) return;
+    for (const [look, value] of Object.entries(preset.looks)) localStorage.setItem(`duo:${look}`, value);
+    localStorage.setItem(STORE, JSON.stringify(preset.filters));
+    applyLooks();
+    applyFilters();
+    document.getElementById("duo-settings")?.remove();
+    addSettings();
+  }
+  // Keeps the Preset menu in step when a single option changes.
+  function syncPreset() {
+    const select = document.getElementById("duo-preset");
+    if (!select) return;
+    const preset = currentPreset();
+    select.value = preset?.key || "custom";
+    const detail = document.getElementById("duo-preset-detail");
+    if (detail) detail.textContent = preset?.detail || "Your own mix of the options below.";
+  }
   function applyLooks() {
     for (const [key, { options }] of Object.entries(LOOKS)) {
       for (const [value] of options.slice(1)) root.classList.toggle(`duo-${key}-${value}`, look(key) === value);
@@ -900,8 +960,15 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       },
     };
     for (const [key, { label, options }] of Object.entries(LOOKS)) {
-      pickers[key] = { label, options, value: () => look(key), set: (value) => { localStorage.setItem(`duo:${key}`, value); applyLooks(); } };
+      pickers[key] = { label, options, value: () => look(key), set: (value) => { localStorage.setItem(`duo:${key}`, value); applyLooks(); syncPreset(); } };
     }
+    pickers.preset = {
+      label: "Preset",
+      options: [...PRESETS.map(({ key, label }) => [key, label]), ["custom", "Custom"]],
+      value: () => currentPreset()?.key || "custom",
+      set: applyPreset,
+      detail: true,
+    };
     const pickerRow = (key) => {
       if (!selectRow) return null;
       const picker = pickers[key];
@@ -916,6 +983,16 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       select.replaceChildren(...picker.options.map(([value, label]) => new Option(label, value)));
       select.value = picker.value();
       select.addEventListener("change", () => picker.set(select.value));
+      const custom = select.querySelector("option[value=custom]");
+      if (custom) custom.disabled = true;
+      if (picker.detail) {
+        const text = name.parentElement;
+        text.className = templateRow.children[0].className;
+        const detail = templateRow.children[0].children[1].cloneNode(false);
+        detail.id = `duo-${key}-detail`;
+        detail.textContent = currentPreset()?.detail || "Your own mix of the options below.";
+        text.append(detail);
+      }
       return row;
     };
     const on = loadFilters();
@@ -938,10 +1015,15 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         next[key] = box.checked;
         localStorage.setItem(STORE, JSON.stringify(next));
         applyFilters();
+        syncPreset();
       });
       return row;
     };
     for (const group of GROUPS) {
+      if (!group.title) {
+        for (const key of group.items) { const row = pickerRow(key); if (row) section.append(row); }
+        continue;
+      }
       const subheading = document.createElement("h3");
       subheading.className = "e-101111-text encore-text-body-small-bold encore-internal-color-text-subdued duo-settings-group";
       subheading.textContent = group.title;
