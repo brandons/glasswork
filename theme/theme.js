@@ -860,6 +860,213 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (toggle.textContent.trim() === "Show more") toggle.click();
   }
 
+  // Library header: Mac. Spotify's type chips (Playlists, Albums, Artists, ...) and its sort orders
+  // become one menu beside the search field, as in Mail, or with Compact library on, rows under a "Library" heading,
+  // as in Music. Both drive Spotify's own chips, so its filtering is unchanged.
+  const SCOPE_ICONS = {
+    Playlists: '<path d="M2.5 4h8M2.5 7.5h8M2.5 11h4.5"/><circle cx="11.5" cy="11.5" r="1.6"/><path d="M13.1 11.5V5.2l1.4-.5"/>',
+    Albums: '<rect x="2.5" y="4.5" width="9" height="9" rx="1.6"/><path d="M4.5 2.5h7a2 2 0 0 1 2 2v7"/><circle cx="7" cy="9" r="1.4"/>',
+    Artists: '<rect x="6" y="1.8" width="4" height="7" rx="2"/><path d="M4 7.2a4 4 0 0 0 8 0M8 11.2v3"/>',
+    "Podcasts & Shows": '<circle cx="8" cy="6.5" r="2"/><path d="M4.6 10.2a4.8 4.8 0 1 1 6.8 0M8 9.5v4.5"/>',
+    Downloaded: '<circle cx="8" cy="8" r="6"/><path d="M8 4.8v6M5.6 8.6 8 11l2.4-2.4"/>',
+  };
+  const scopeIcon = (label) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCOPE_ICONS[label] || '<path d="M3 4.5h10M3 8h10M3 11.5h10"/>'}</svg>`;
+  let knownScopes = (() => { try { return JSON.parse(localStorage.getItem("duo:library-scopes")) || []; } catch { return []; } })();
+  const scopeChips = () => [...document.querySelectorAll(".Root__nav-bar [aria-label='Filter options'] [data-encore-id=chip]")];
+  function readScopes() {
+    const chips = scopeChips();
+    const selected = chips.find((c) => c.getAttribute("aria-checked") === "true");
+    if (!selected && chips.length) {
+      const labels = chips.map((c) => c.textContent.trim());
+      if (labels.join() !== knownScopes.join()) {
+        knownScopes = labels;
+        localStorage.setItem("duo:library-scopes", JSON.stringify(labels));
+      }
+    }
+    return { scopes: knownScopes, selected: selected?.textContent.trim() || null };
+  }
+  async function selectScope(label) {
+    const { selected } = readScopes();
+    if (selected === label) return;
+    if (selected) scopeChips().find((c) => c.textContent.trim() === selected)?.click();
+    if (!label) return;
+    for (let i = 0; i < 20; i++) {
+      const chip = scopeChips().find((c) => c.textContent.trim() === label);
+      if (chip && chip.getAttribute("aria-checked") !== "true" && !scopeChips().some((c) => c.getAttribute("aria-checked") === "true")) {
+        chip.click();
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+  const FILTER_GLYPH = '<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h13M5 9h8M7.5 13.5h3"/></svg>';
+  function openScopeMenu(button) {
+    closeScopeMenu();
+    const { scopes, selected } = readScopes();
+    const menu = document.createElement("div");
+    menu.className = "duo-scope-menu";
+    menu.setAttribute("role", "menu");
+    const item = (label, value) => {
+      const row = document.createElement("button");
+      row.className = "duo-scope-menu-item";
+      row.setAttribute("role", "menuitemradio");
+      row.setAttribute("aria-checked", String(selected === value));
+      row.innerHTML = `<span class="duo-scope-menu-check">${selected === value ? "✓" : ""}</span>${value ? scopeIcon(value) : '<span class="duo-scope-menu-icon"></span>'}<span>${label}</span>`;
+      row.addEventListener("click", () => { closeScopeMenu(); selectScope(value); });
+      return row;
+    };
+    const heading = (text) => {
+      const h = document.createElement("div");
+      h.className = "duo-scope-menu-heading";
+      h.textContent = text;
+      return h;
+    };
+    menu.append(heading("Show"), item("Everything", null), ...scopes.map((label) => item(label, label)));
+    const sort = document.querySelector(".Root__nav-bar button[aria-controls=sort-and-view-picker]");
+    if (sort && !root.classList.contains("duo-compact-library")) {
+      const current = sort.textContent.trim();
+      const line = document.createElement("div");
+      line.className = "duo-scope-menu-separator";
+      menu.append(line, heading("Sort By"), ...SORT_ORDERS.map((label) => {
+        const row = document.createElement("button");
+        row.className = "duo-scope-menu-item";
+        row.setAttribute("role", "menuitemradio");
+        row.setAttribute("aria-checked", String(current === label));
+        row.innerHTML = `<span class="duo-scope-menu-check">${current === label ? "✓" : ""}</span><span class="duo-scope-menu-icon"></span><span>${label}</span>`;
+        row.addEventListener("click", () => { closeScopeMenu(); selectSort(sort, label); });
+        return row;
+      }));
+    }
+    const hide = document.querySelector(".Root__nav-bar button[aria-label='Collapse Your Library']");
+    if (hide) {
+      const line = document.createElement("div");
+      line.className = "duo-scope-menu-separator";
+      const row = document.createElement("button");
+      row.className = "duo-scope-menu-item";
+      row.setAttribute("role", "menuitem");
+      row.innerHTML = `<span class="duo-scope-menu-check"></span><span class="duo-scope-menu-icon"></span><span>Hide Library</span>${loadFilters().macshortcuts ? '<span class="duo-scope-menu-shortcut">⌃⌘S</span>' : ""}`;
+      row.addEventListener("click", () => { closeScopeMenu(); hide.click(); });
+      menu.append(line, row);
+    }
+    document.body.append(menu);
+    const r = button.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.querySelector("[aria-checked=true]")?.focus();
+    setTimeout(() => {
+      addEventListener("pointerdown", closeOnOutside, true);
+      addEventListener("keydown", closeOnEscape, true);
+    });
+  }
+  const SORT_ORDERS = ["Recents", "Recently added", "Alphabetical", "Creator"];
+  // Picks an order in Spotify's own sort menu, which stays hidden while it's driven.
+  async function selectSort(sort, label) {
+    root.classList.add("duo-sorting");
+    try {
+      if (!document.getElementById("sort-and-view-picker")) sort.click();
+      for (let i = 0; i < 20 && !document.getElementById("sort-and-view-picker"); i++) await new Promise((r) => setTimeout(r, 25));
+      const picker = document.getElementById("sort-and-view-picker");
+      [...(picker?.querySelectorAll("[role=menuitemradio]") || [])].find((e) => e.textContent.trim() === label)?.click();
+      await new Promise((r) => setTimeout(r, 50));
+      if (document.getElementById("sort-and-view-picker")) sort.click();
+    } finally {
+      setTimeout(() => root.classList.remove("duo-sorting"), 150);
+    }
+  }
+  function closeOnOutside(e) { if (!e.target.closest(".duo-scope-menu")) closeScopeMenu(); }
+  function closeOnEscape(e) { if (e.key === "Escape") { e.stopPropagation(); closeScopeMenu(); } }
+  function closeScopeMenu() {
+    document.querySelector(".duo-scope-menu")?.remove();
+    removeEventListener("pointerdown", closeOnOutside, true);
+    removeEventListener("keydown", closeOnEscape, true);
+  }
+  // The active type filter shows as a token in the search field, as in Finder and Mail, so the
+  // narrowed list is never a mystery; its × clears it.
+  function syncFilterToken(selected) {
+    const box = document.querySelector(".Root__nav-bar .x-filterBox-filterInputContainer");
+    if (!box) return;
+    let token = box.querySelector(":scope > .duo-filter-token");
+    const show = selected && !root.classList.contains("duo-compact-library");
+    if (!show) {
+      if (token) { token.remove(); box.style.removeProperty("--duo-token-width"); }
+      return;
+    }
+    if (!token) {
+      token = document.createElement("button");
+      token.className = "duo-filter-token";
+      token.innerHTML = '<span class="duo-filter-token-label"></span><span class="duo-filter-token-clear" aria-hidden="true">×</span>';
+      token.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); selectScope(null); });
+      box.prepend(token);
+    }
+    const labelEl = token.querySelector(".duo-filter-token-label");
+    if (labelEl.textContent !== selected) {
+      labelEl.textContent = selected;
+      token.setAttribute("aria-label", `Remove filter: ${selected}`);
+      token.title = "Show everything";
+    }
+    box.style.setProperty("--duo-token-width", `${token.offsetWidth}px`);
+  }
+
+  function addLibraryControls() {
+    const header = document.querySelector(".Root__nav-bar .main-yourLibraryX-rootListHeader");
+    if (!root.classList.contains("duo-libraryheader-mac") || !header) return;
+    const list = document.querySelector(".Root__nav-bar .main-yourLibraryX-libraryItemContainer > div");
+    if (list && !list.dataset.duoEdge) {
+      list.dataset.duoEdge = "1";
+      const sync = () => {
+        list.parentElement.toggleAttribute("data-duo-scrolled", list.scrollTop > 2);
+        root.toggleAttribute("data-duo-library-under", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+      };
+      new ResizeObserver(sync).observe(list);
+      list.addEventListener("scroll", sync, { passive: true });
+      sync();
+    }
+    const row = header.firstElementChild;
+    const sort = row?.querySelector("button[aria-controls=sort-and-view-picker]");
+    const { scopes, selected } = readScopes();
+    // The filter button shares a capsule with New Playlist in the strip above the search field.
+    const create = document.querySelector(".Root__nav-bar .main-yourLibraryX-headerContent button[aria-label=Create]");
+    let filter = document.querySelector(".Root__nav-bar .duo-library-filter");
+    if (create && sort && (!filter || filter.nextElementSibling !== create)) {
+      if (!filter) {
+        filter = document.createElement("button");
+        filter.className = "duo-library-filter";
+        filter.innerHTML = FILTER_GLYPH;
+        filter.addEventListener("click", () => (document.querySelector(".duo-scope-menu") ? closeScopeMenu() : openScopeMenu(filter)));
+      }
+      create.before(filter);
+    }
+    if (filter) {
+      filter.toggleAttribute("data-active", !!selected);
+      const label = `Showing ${selected || "everything"}, sorted by ${sort.textContent.trim() || "Recents"}`;
+      if (filter.getAttribute("aria-label") !== label) filter.setAttribute("aria-label", label);
+    }
+    syncFilterToken(selected);
+    let sources = header.parentElement.querySelector(":scope > .duo-library-sources");
+    if (!sources) {
+      sources = document.createElement("div");
+      sources.className = "duo-library-sources";
+      header.after(sources);
+    }
+    const key = scopes.join("|") + "#" + selected;
+    if (sources.dataset.key !== key) {
+      sources.dataset.key = key;
+      sources.replaceChildren();
+      const heading = document.createElement("h2");
+      heading.textContent = "Library";
+      sources.append(heading);
+      for (const label of scopes) {
+        const b = document.createElement("button");
+        b.className = "duo-library-source";
+        b.toggleAttribute("data-selected", selected === label);
+        b.setAttribute("aria-pressed", String(selected === label));
+        b.innerHTML = `${scopeIcon(label)}<span>${label}</span>`;
+        b.addEventListener("click", () => selectScope(selected === label ? null : label));
+        sources.append(b);
+      }
+    }
+  }
+
   // One toolbar button shows and hides the right panel, like an inspector toggle: at the toolbar's
   // trailing edge while the panel is closed (its rail is hidden, user.css), and at the leading edge of
   // the panel's own strip while it is open, opposite Friend Activity.
@@ -1041,7 +1248,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addPanelButton(); tagPanelBars(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addPanelButton(); tagPanelBars(); addLibraryControls(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 
