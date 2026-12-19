@@ -350,7 +350,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   const GROUPS = [
     { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "controls", "menus", "arrowcursor", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
-    { title: "Sidebar and Now Playing", items: ["compactlibrary", "nowplaying"] },
+    { title: "Sidebar and Now Playing", items: ["account", "compactlibrary", "player", "nowplaying"] },
     { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
     { title: "Performance", items: ["preload", "instantart"] },
   ];
@@ -363,6 +363,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     menus: { label: "Menus and tooltips", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     toolbar: { label: "Toolbar", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     controls: { label: "Controls", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
+    account: { label: "Account button", options: [["toolbar", "Top bar"], ["sidebar", "Bottom of sidebar"]] },
+    player: { label: "Player", options: [["spotify", "Spotify bar"], ["floating", "Floating"]] },
   };
   const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
   function applyLooks() {
@@ -370,7 +372,30 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       for (const [value] of options.slice(1)) root.classList.toggle(`duo-${key}-${value}`, look(key) === value);
     }
     syncSearchPlaceholder();
+    requestAnimationFrame(placeAccount);
   }
+
+  // The account button stays where Spotify renders it (its menu anchors to it) and is pinned over the
+  // bottom of the library with position: fixed, so it needs the library's current box.
+  function placeAccount() {
+    const nav = document.querySelector(".Root__nav-bar");
+    if (!nav) return;
+    const r = nav.getBoundingClientRect();
+    root.style.setProperty("--duo-sidebar-left", `${r.left}px`);
+    root.style.setProperty("--duo-sidebar-width", `${r.width}px`);
+    root.style.setProperty("--duo-sidebar-bottom", `${innerHeight - r.bottom}px`);
+    root.classList.toggle("duo-sidebar-collapsed", r.width < 120);
+  }
+  let observedNav = null;
+  const navObserver = new ResizeObserver(placeAccount);
+  function watchSidebar() {
+    const nav = document.querySelector(".Root__nav-bar");
+    if (!nav || nav === observedNav) return;
+    if (observedNav) navObserver.unobserve(observedNav);
+    observedNav = nav;
+    navObserver.observe(nav);
+  }
+  addEventListener("resize", placeAccount);
 
   const STORE = "duo:home-filters";
   const DJ = "37i9dQZF1EYkqdzj48dyYq";
@@ -609,7 +634,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 

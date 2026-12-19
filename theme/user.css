@@ -804,6 +804,257 @@ html.duo-instant-art img.main-image-image.main-image-loaded {
   opacity: 1 !important;
 }
 
+/* Account button: bottom of sidebar, as in Apple Music. Avatar and name in a row under a hairline. */
+html.duo-account-sidebar .Root__nav-bar {
+  padding-bottom: 52px !important;
+}
+html.duo-account-sidebar.duo-account-sidebar .Root__globalNav [data-testid=user-widget-link] {
+  position: fixed !important;
+  left: var(--duo-sidebar-left, 0px);
+  bottom: var(--duo-sidebar-bottom, 0px);
+  z-index: 10;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 10px;
+  width: var(--duo-sidebar-width, 280px) !important;
+  height: 52px !important;
+  min-width: 0 !important;
+  padding: 0 16px !important;
+  border-radius: 0 !important;
+  border-top: 1px solid var(--duo-hairline, rgba(0, 0, 0, 0.1)) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+}
+html.duo-account-sidebar.duo-account-sidebar .Root__globalNav [data-testid=user-widget-link] > * {
+  flex: none;
+  width: 28px !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  border-radius: 50%;
+  transform: none !important;
+  font-size: 12px !important;
+}
+html.duo-account-sidebar.duo-account-sidebar .Root__globalNav [data-testid=user-widget-link]::after {
+  content: attr(aria-label);
+  overflow: hidden;
+  color: var(--text-base);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html.duo-account-sidebar.duo-account-sidebar .Root__globalNav [data-testid=user-widget-link]:hover {
+  background: rgba(127, 127, 127, 0.08) !important;
+}
+
+/* Player: Floating. A glass capsule over the bottom of the main view, laid out like Apple Music:
+   transport controls, then the song with its progress underneath, then the extra controls. */
+html.duo-player-floating :is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar) {
+  grid-row-end: now-playing-bar-end !important;
+}
+html.duo-player-floating .Root__now-playing-bar {
+  grid-area: now-playing-bar / main-view / now-playing-bar / main-view !important;
+  min-width: 0 !important;
+  overflow: hidden;
+  z-index: 5;
+  align-self: end;
+  height: 56px !important;
+  min-height: 0 !important;
+  margin: 0 20px 14px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--duo-player-glass) !important;
+  box-shadow: var(--duo-player-edge) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+}
+html.duo-player-floating {
+  --duo-player-glass: rgba(255, 255, 255, 0.72);
+  --duo-player-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+html.duo-player-floating:not(.duo-light) {
+  --duo-player-glass: rgba(40, 40, 40, 0.72);
+  --duo-player-edge: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+html.duo-player-floating .Root__main-view .main-view-container__scroll-node-child {
+  padding-bottom: 72px;
+}
+html.duo-player-floating .main-nowPlayingBar-container {
+  height: 56px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+html.duo-player-floating .main-nowPlayingBar-nowPlayingBar {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  grid-template-areas: "controls info right" "controls progress right";
+  column-gap: 12px;
+  height: 56px !important;
+  padding: 4px 14px 5px 12px !important;
+}
+html.duo-player-floating :is(.main-nowPlayingBar-center, .main-nowPlayingBar-center > .player-controls) {
+  display: contents !important;
+}
+html.duo-player-floating .player-controls__buttons {
+  grid-area: controls;
+  align-self: center;
+  width: auto !important;
+  margin: 0 !important;
+  gap: 2px !important;
+}
+html.duo-player-floating .player-controls__buttons > * {
+  flex: none !important;
+  width: auto !important;
+  gap: 2px !important;
+}
+html.duo-player-floating .main-nowPlayingBar-left {
+  grid-area: info;
+  align-self: center;
+  width: auto !important;
+  min-width: 0 !important;
+}
+html.duo-player-floating .main-nowPlayingBar-left > div,
+html.duo-player-floating .main-nowPlayingWidget-nowPlaying {
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+html.duo-player-floating .main-nowPlayingWidget-nowPlaying :is([data-testid=cover-art-image], .main-coverSlotCollapsed-container, .main-nowPlayingWidget-coverArt) {
+  width: 34px !important;
+  height: 34px !important;
+}
+html.duo-player-floating .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-name, [data-testid=context-item-info-title]) * {
+  font-size: 13px !important;
+}
+html.duo-player-floating .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-artists, [data-testid=context-item-info-subtitles]) * {
+  font-size: 11px !important;
+}
+html.duo-player-floating .playback-bar {
+  grid-area: progress;
+  width: 100% !important;
+  height: 12px;
+  gap: 6px !important;
+}
+html.duo-player-floating .playback-bar :is(.playback-bar__progress-time-elapsed, .playback-bar__progress-time, [data-testid=playback-position], [data-testid=playback-duration]) {
+  min-width: 0 !important;
+  font-size: 10px !important;
+}
+html.duo-player-floating .main-nowPlayingBar-right {
+  grid-area: right;
+  align-self: center;
+  width: auto !important;
+  min-width: 0 !important;
+}
+html.duo-player-floating .main-nowPlayingBar-extraControls {
+  gap: 0 !important;
+}
+html.duo-player-floating .main-nowPlayingBar-volumeBar {
+  flex: 0 0 auto !important;
+  width: 96px !important;
+}
+html.duo-player-floating .main-nowPlayingBar-extraControls :is([data-testid=pip-toggle-button], [data-testid=fullscreen-mode-button]) {
+  display: none !important;
+}
+html.duo-player-floating .playback-bar > [data-encore-id=text] {
+  flex: none !important;
+  width: auto !important;
+  min-width: 26px !important;
+}
+/* Apple Music keeps only the song in the middle with a hairline progress bar; times show on hover. */
+html.duo-player-floating .main-nowPlayingBar-nowPlayingBar {
+  grid-template-rows: 36px 8px;
+  align-content: center;
+  row-gap: 2px;
+  padding-block: 0 !important;
+}
+html.duo-player-floating .main-nowPlayingWidget-nowPlaying :is(button[aria-label^="Hide in"], .ls-pill) {
+  display: none !important;
+}
+html.duo-player-floating .playback-bar {
+  position: relative;
+  height: 8px !important;
+  padding-inline: 44px 0;
+}
+html.duo-player-floating .playback-bar > [data-encore-id=text] {
+  position: absolute;
+  top: -40px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+html.duo-player-floating .playback-bar > [data-encore-id=text]:last-child {
+  right: 0;
+}
+html.duo-player-floating .playback-bar > [data-encore-id=text]:first-child {
+  right: 34px;
+}
+html.duo-player-floating .playback-bar:hover > [data-encore-id=text] {
+  opacity: 1;
+}
+html.duo-player-floating .playback-bar .playback-progressbar-container {
+  height: 8px;
+}
+html.duo-player-floating [data-testid=control-button-playpause] > span {
+  width: 36px !important;
+  height: 36px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgba(0, 0, 0, 0.85) !important;
+}
+html.duo-player-floating:not(.duo-light) [data-testid=control-button-playpause] > span {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+html.duo-player-floating [data-testid=control-button-playpause] svg {
+  width: 24px !important;
+  height: 24px !important;
+  fill: currentColor !important;
+}
+html.duo-player-floating [data-testid=control-button-playpause]:hover > span {
+  transform: none !important;
+  background: rgba(127, 127, 127, 0.12) !important;
+}
+
+/* Toolbar items start where the content starts, as in Finder and Music: the sidebar's strip of the
+   toolbar holds only the traffic lights. */
+html.duo-toolbar-mac {
+  --duo-content-left: calc(var(--duo-sidebar-left, 0px) + var(--duo-sidebar-width, 280px) + 12px);
+}
+html.duo-toolbar-mac .main-globalNav-historyButtons {
+  position: absolute;
+  top: 14px;
+  left: var(--duo-content-left);
+}
+html.duo-toolbar-mac .custom-navlinks-scrollable_container {
+  position: absolute;
+  top: 14px;
+  left: calc(var(--duo-content-left) + 84px);
+}
+html.duo-toolbar-mac .main-globalNav-searchSection {
+  left: calc(var(--duo-content-left) + 200px) !important;
+  right: 104px !important;
+  width: auto !important;
+}
+html.duo-toolbar-mac .main-globalNav-searchContainer {
+  min-width: 0;
+  max-width: 546px;
+  flex: 1 1 auto;
+}
+/* A collapsed library is an icon strip: the account row shows only the avatar, centered. */
+html.duo-account-sidebar.duo-sidebar-collapsed .Root__globalNav [data-testid=user-widget-link] {
+  justify-content: center !important;
+  padding: 0 !important;
+}
+html.duo-account-sidebar.duo-sidebar-collapsed .Root__globalNav [data-testid=user-widget-link]::after {
+  display: none;
+}
+
 /* Spicetify's extension buttons sit in a scroller that clips the capsule's shadow. */
 html.duo-toolbar-mac :is(.spicetify-sc-scroller, .spicetify-sc-contentArea) {
   overflow: visible !important;
