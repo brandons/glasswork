@@ -1860,6 +1860,12 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node [data-overlayscrollbars-viewport] {
   overflow-x: hidden !important;
 }
+/* Header artwork is sized to the header from the window top, but the header sits below the toolbar,
+   so the artwork grows by the toolbar's height to stay behind all of the header's text. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .before-scroll-node > div:has(> [data-testid=background-image]) {
+  height: calc(var(--optimized-entity-header-height, 40vh) + 64px) !important;
+  min-height: calc(var(--optimized-entity-header-min-height, var(--min-fluid-height)) + 64px) !important;
+}
 /* The artist header image starts at the window's left edge, under the library, like other headers. */
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes [data-testid=artist-page] > div > div > [style^="--background-base"] {
   left: 0 !important;
