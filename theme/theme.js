@@ -345,6 +345,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "studio", label: "Hide Spotify Studio", detail: "Removes the Studio button from the top bar." },
     { key: "social", label: "Hide Jam and friend activity", detail: "Removes the Listening activity button and Jam invitations." },
     { key: "arrowcursor", label: "Arrow cursor", detail: "Buttons and rows keep the arrow pointer, like other Mac apps.", className: "duo-arrow-cursor" },
+    { key: "macshortcuts", label: "Mac keyboard shortcuts", detail: "⌘[ and ⌘] go back and forward, and ⌃⌘S shows or hides the sidebar, as in Finder and Music.", className: "duo-mac-shortcuts" },
     { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "duo-compact-headers" },
     { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
     { key: "expandlyrics", label: "Expand lyrics in Now Playing", detail: "Opens the whole Lyrics card in the Now Playing sidebar for each song, instead of a short preview.", className: "duo-expand-lyrics" },
@@ -356,7 +357,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   ];
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
-    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "controls", "menus", "arrowcursor", "compactheaders"] },
+    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
@@ -370,12 +371,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     accent: { label: "Accent color", options: [["spotify", "Spotify green"], ["macos", "macOS"]] },
     menus: { label: "Menus and tooltips", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     toolbar: { label: "Toolbar", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
+    searchfield: { label: "Toolbar layout (Mac toolbar)", options: [["middle", "Spotify"], ["right", "Mac"]] },
     controls: { label: "Controls", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     account: { label: "Account button", options: [["toolbar", "Top bar"], ["sidebar", "Bottom of sidebar"]] },
     libraryheader: { label: "Library header", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     player: { label: "Player", options: [["spotify", "Spotify bar"], ["floating", "Floating"]] },
   };
   const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
+
   function applyLooks() {
     for (const [key, { options }] of Object.entries(LOOKS)) {
       for (const [value] of options.slice(1)) root.classList.toggle(`duo-${key}-${value}`, look(key) === value);
@@ -693,6 +696,23 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (toggle.textContent.trim() === "Show more") toggle.click();
   }
 
+  function watchShortcuts() {
+    addEventListener("keydown", (e) => {
+      if (!loadFilters().macshortcuts || !e.metaKey || e.altKey || e.shiftKey) return;
+      const history = Spicetify.Platform.History;
+      let act = null;
+      if (!e.ctrlKey && e.code === "BracketLeft") act = () => history.goBack();
+      else if (!e.ctrlKey && e.code === "BracketRight") act = () => history.goForward();
+      else if (e.ctrlKey && e.code === "KeyS") {
+        act = () => document.querySelector(".Root__nav-bar :is(button[aria-label='Collapse Your Library'], button[aria-label='Open Your Library'])")?.click();
+      }
+      if (!act) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      act();
+    }, true);
+  }
+
   // When the All chip is hidden, Home opens on Music and stays there.
   let musicSelectedAt = 0;
   function selectMusic() {
@@ -820,6 +840,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     watchQueries();
     watchHover();
     watchLyricsButton();
+    watchShortcuts();
     Spicetify.Player.addEventListener("songchange", loadLyrics);
     addTrafficLightBacking();
     watchMiniPlayer();

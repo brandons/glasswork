@@ -409,21 +409,52 @@ html.duo-compact-headers .main-entityHeader-imageContainer {
 }
 
 /* Toolbar: Mac. Finder's metrics: 36pt capsules, 36pt buttons, 18pt glyphs, in translucent capsules, related buttons sharing one, and a capsule search field. */
-/* Liquid Glass as Finder draws it in a toolbar: a nearly flat fill over the blurred backdrop, a hairline
-   rim and a soft, wide shadow. No gradient; in dark mode the fill is a faint white tint. */
+/* One Liquid Glass material for every control (toolbar buttons, the library search field, the + button),
+   modeled on macOS 26's Messages sidebar search: a white layer over a blurred backdrop, a rim lit along
+   the top and bottom that fades around the round ends, a faint glow inside it, and a dark hairline
+   outside. In dark mode it stays clear over dark content (Messages' measured brightness over the
+   sidebar) and turns denser when the page under the toolbar is bright (duo-glass-bright, set from
+   theme.js), the way Apple's glass adapts, so white glyphs keep reading. */
 html.duo-toolbar-mac {
-  --duo-glass: rgba(255, 255, 255, 0.86);
-  --duo-glass-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.07),
-    0 1px 6px rgba(0, 0, 0, 0.07);
+  --duo-glass: rgba(255, 255, 255, 0.55);
+  --duo-glass-edge: inset 0 4px 8px rgba(255, 255, 255, 0.25), inset 0 -4px 8px rgba(255, 255, 255, 0.25),
+    0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  --duo-glass-rim: linear-gradient(#fff, rgba(255, 255, 255, 0.3) 30%, rgba(255, 255, 255, 0) 50%,
+    rgba(255, 255, 255, 0.3) 70%, #fff);
   --duo-glass-hover: rgba(0, 0, 0, 0.06);
   --duo-hairline-strong: rgba(0, 0, 0, 0.15);
+  --duo-glass-glyph: rgba(0, 0, 0, 0.72);
+  --duo-glass-filter: blur(8px) saturate(1.6);
 }
 html.duo-toolbar-mac:not(.duo-light) {
-  --duo-glass: rgba(255, 255, 255, 0.07);
-  --duo-glass-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07),
-    0 1px 4px rgba(0, 0, 0, 0.35);
+  --duo-glass: rgba(255, 255, 255, 0.14);
+  --duo-glass-edge: inset 0 4px 8px rgba(255, 255, 255, 0.05), inset 0 -4px 8px rgba(255, 255, 255, 0.05),
+    0 0 0 0.5px rgba(0, 0, 0, 0.45);
+  --duo-glass-rim: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0) 50%,
+    rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.3));
+  --duo-glass-filter: blur(6px) brightness(0.8) saturate(1.7);
   --duo-glass-hover: rgba(255, 255, 255, 0.1);
   --duo-hairline-strong: rgba(255, 255, 255, 0.18);
+  --duo-glass-glyph: rgba(255, 255, 255, 0.85);
+}
+/* The rim: a 1px gradient ring drawn over each capsule's edge. History buttons are already positioned. */
+html.duo-toolbar-mac :is(.spicetify-sc-scroller > div, .main-actionButtons,
+  .main-globalNav-searchContainer > button[aria-label=Home], .main-globalNav-searchInputSection form) {
+  position: relative;
+}
+html.duo-toolbar-mac :is(.main-globalNav-historyButtons, .spicetify-sc-scroller > div, .main-actionButtons,
+  .main-globalNav-searchContainer > button[aria-label=Home], .main-globalNav-searchInputSection form)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: 999px;
+  background: var(--duo-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 html.duo-toolbar-mac :is(.main-globalNav-historyButtons, .spicetify-sc-scroller > div, .main-actionButtons) {
   display: flex !important;
@@ -434,8 +465,8 @@ html.duo-toolbar-mac :is(.main-globalNav-historyButtons, .spicetify-sc-scroller 
   border-radius: 999px;
   background: var(--duo-glass);
   box-shadow: var(--duo-glass-edge);
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
-  backdrop-filter: blur(12px) saturate(1.8);
+  -webkit-backdrop-filter: var(--duo-glass-filter, blur(12px));
+  backdrop-filter: var(--duo-glass-filter, blur(12px));
 }
 html.duo-toolbar-mac .spicetify-sc-scroller > div {
   margin: 0 4px;
@@ -478,8 +509,8 @@ html.duo-toolbar-mac :is(.main-globalNav-searchContainer > button[aria-label=Hom
   padding: 0 !important;
   background: var(--duo-glass) !important;
   box-shadow: var(--duo-glass-edge) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
-  backdrop-filter: blur(12px) saturate(1.8);
+  -webkit-backdrop-filter: var(--duo-glass-filter, blur(12px));
+  backdrop-filter: var(--duo-glass-filter, blur(12px));
   justify-content: center;
 }
 html.duo-toolbar-mac [data-testid=user-widget-link] > * {
@@ -498,8 +529,8 @@ html.duo-toolbar-mac .main-globalNav-searchInputSection input {
   border-radius: 999px !important;
   background: var(--duo-glass) !important;
   box-shadow: var(--duo-glass-edge) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
-  backdrop-filter: blur(12px) saturate(1.8);
+  -webkit-backdrop-filter: var(--duo-glass-filter, blur(12px));
+  backdrop-filter: var(--duo-glass-filter, blur(12px));
   font-size: 13px !important;
   padding-inline-start: 36px !important;
 }
@@ -1496,5 +1527,148 @@ html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) :is
    translucent white reads on light and dark photos alike, as over photos in macOS. */
 .main-home-content [data-encore-id=box][style*="--background-color"] {
   --text-subdued: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Toolbar layout: Mac. Navigation at the content's edge, actions grouped on the right, and the search
+   field centered over the content, as Safari centers its address field; the space around it drags the window.
+   Spotify's wrappers step aside (display: contents) so one flex row can order its pieces; every button
+   keeps its own no-drag region. */
+html.duo-toolbar-mac.duo-searchfield-right .Root__globalNav {
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 var(--duo-content-left) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right :is(.main-globalNav-historyButtonsContainer, .main-globalNav-historyButtonsWrapper,
+  .main-globalNav-searchSection, .main-globalNav-searchContainer, .main-globalNav-contentRight, .main-topBar-topbarContentRight) {
+  display: contents !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-globalNav-historyButtonsWrapper > div:empty {
+  display: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right :is(.main-globalNav-historyButtons, .custom-navlinks-scrollable_container) {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+}
+/* Everything that changes the main view sits by Home; Friend Activity, which opens the right panel,
+   stays at the right. */
+html.duo-toolbar-mac.duo-searchfield-right .main-globalNav-historyButtons { order: 1; }
+html.duo-toolbar-mac.duo-searchfield-right .main-globalNav-searchContainer > button[aria-label=Home] { order: 2; flex: none; }
+html.duo-toolbar-mac.duo-searchfield-right .custom-navlinks-scrollable_container { order: 3; }
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons { display: contents !important; }
+/* The dissolved capsule's rim would otherwise stretch across the whole toolbar. */
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons::before { display: none; }
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > :not(button[aria-label="Listening activity"]) { order: 4; }
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button[aria-label="Listening activity"] { order: 5; margin-left: auto; }
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button {
+  flex: none;
+  width: 36px !important;
+  height: 36px !important;
+  background: var(--duo-glass) !important;
+  box-shadow: var(--duo-glass-edge) !important;
+  -webkit-backdrop-filter: var(--duo-glass-filter, blur(12px));
+  backdrop-filter: var(--duo-glass-filter, blur(12px));
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button:hover {
+  background: color-mix(in srgb, var(--duo-glass), currentColor 8%) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: 999px;
+  background: var(--duo-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* With panes, the right panel runs up through the toolbar like a Finder inspector; the toolbar turns
+   transparent over it (the window behind it is the same gray) and its Friend Activity button sits on
+   the panel's top strip. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__globalNav {
+  z-index: 5;
+  background: transparent !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar {
+  grid-row-start: top-banner !important;
+  border-top: 0 !important;
+}
+/* Each panel view starts below the toolbar strip; its content box is the rest of the window, so its
+   scroll area still ends at the window's bottom. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar aside > :first-child {
+  margin-top: 64px !important;
+  height: calc(100% - 64px) !important;
+  max-height: calc(100% - 64px) !important;
+}
+/* Spotify draws dark inverse corners beside the panel to fake a rounded page edge; the page now runs
+   under the panel, so they would only show as black notches. */
+html.duo-layout-panes .Root__right-sidebar-fauxMainViewEnd {
+  display: none !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-globalNav-searchInputSection {
+  position: absolute !important;
+  top: 14px;
+  left: calc(var(--duo-content-left) + (100% - var(--duo-content-left) - 14px) / 2);
+  transform: translateX(-50%);
+  width: clamp(200px, 28vw, 360px);
+  transition: width 0.2s ease;
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-globalNav-searchInputSection:focus-within {
+  width: clamp(240px, 34vw, 440px);
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-topBar-topbarContentRight > button[data-testid=user-widget-link] { order: 6; }
+/* Spotify collapses its search to an icon (searchInputCollapsed) when it thinks there's no room, and
+   hides the action buttons while that collapsed field is open. The right-hand field always has room. */
+html.duo-toolbar-mac.duo-searchfield-right .searchInputCollapsed .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer {
+  width: 100% !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .searchInputCollapsed .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer > :last-child {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .searchInputCollapsed .main-topBar-searchBar {
+  color: var(--text-base) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .searchInputCollapsed .main-actionButtons {
+  display: contents !important;
+  animation: none !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right .searchInputCollapsed .main-topBar-searchBar::placeholder {
+  color: var(--text-subdued) !important;
+}
+
+/* Toolbar glyphs and the search placeholder use the glass's own label color, not Spotify's subdued
+   gray, which disappears over saturated page colors. */
+html.duo-toolbar-mac .Root__globalNav :is(.main-globalNav-historyButtons, .spicetify-sc-scroller, .main-actionButtons, .main-globalNav-searchContainer > button[aria-label=Home], .main-globalNav-searchInputSection) :is(button, button svg, a, a svg) {
+  color: var(--duo-glass-glyph) !important;
+  fill: currentColor;
+}
+html.duo-toolbar-mac .Root__globalNav .main-globalNav-historyButtons button:disabled {
+  opacity: 0.4;
+}
+html.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection input::placeholder {
+  color: var(--duo-glass-glyph) !important;
+  opacity: 0.75;
+}
+html.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection :is(svg, .main-globalNav-searchIcon) {
+  color: var(--duo-glass-glyph) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__top-container:has(.Root__right-sidebar-expanded) .main-actionButtons > .duo-panel-button {
+  position: absolute;
+  top: 14px;
+  left: calc(100% - var(--duo-panel-width, 0px) + 14px);
+  margin: 0;
+}
+html.duo-toolbar-mac.duo-searchfield-right:not(.duo-layout-panes) .Root__top-container:has(.Root__right-sidebar-expanded) .main-actionButtons > .duo-panel-button {
+  display: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar button[aria-label="Hide Now Playing view"] {
+  display: none !important;
+}
+html.duo-toolbar-mac .Root__globalNav .duo-panel-button svg {
+  fill: none !important;
 }
 
