@@ -425,7 +425,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (root.style.getPropertyValue("--duo-panel-width") !== width) root.style.setProperty("--duo-panel-width", width);
   }
   const panelObserver = new ResizeObserver(syncPanelWidth);
-  const panelMutations = new MutationObserver(() => { syncPanelWidth(); });
+  const panelMutations = new MutationObserver(() => { syncPanelWidth(); syncPanelMotion(); });
   function watchPanel() {
     syncPanelWidth();
     const panel = document.querySelector(".Root__right-sidebar");
@@ -435,6 +435,63 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     panelObserver.observe(panel);
     panelMutations.disconnect();
     panelMutations.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    syncPanelMotion();
+  }
+
+  // Panel motion (user.css): the panel slides in when it opens, and a copy of it slides out when it
+  // closes, since Spotify removes its content at once. Switching views (Now Playing, Queue, Friend
+  // Activity) drops the outgoing view straight away; Spotify would otherwise show both views on top
+  // of each other while one fades.
+  const viewOrder = new WeakMap();
+  let viewCount = 0;
+  let panelWasOpen = null;
+  let openCopy = null;
+  let copyPending = 0;
+  let panelMotionTimer = 0;
+  // Spotify squeezes the panel's content as it closes, so the copy that slides out is taken while it
+  // is fully open, at most every half second when the browser is idle.
+  function copyOpenPanel() {
+    if (copyPending) return;
+    copyPending = setTimeout(() => requestIdleCallback(() => {
+      copyPending = 0;
+      const expanded = document.querySelector(".Root__right-sidebar .Root__right-sidebar-expanded");
+      if (expanded) openCopy = expanded.cloneNode(true);
+    }, { timeout: 1000 }), 500);
+  }
+  function syncPanelMotion() {
+    const panel = document.querySelector(".Root__right-sidebar");
+    if (!panel) return;
+    const expanded = panel.querySelector(".Root__right-sidebar-expanded");
+    const views = expanded ? [...expanded.querySelectorAll("aside")].filter((a) => !a.parentElement.closest("aside")) : [];
+    for (const view of views) if (!viewOrder.has(view)) viewOrder.set(view, ++viewCount);
+    const newest = views.reduce((m, v) => (!m || viewOrder.get(v) > viewOrder.get(m) ? v : m), null);
+    for (const view of views) {
+      if ((view !== newest) !== view.hasAttribute("data-duo-leaving")) view.toggleAttribute("data-duo-leaving", view !== newest);
+    }
+    const open = !!expanded;
+    const animate = panelWasOpen !== null && open !== panelWasOpen && root.classList.contains("duo-layout-panes") &&
+      root.classList.contains("duo-searchfield-right") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (animate && open) {
+      root.classList.add("duo-panel-entering");
+      clearTimeout(panelMotionTimer);
+      panelMotionTimer = setTimeout(() => root.classList.remove("duo-panel-entering"), 320);
+    } else if (animate && openCopy) {
+      const rect = panel.getBoundingClientRect();
+      const ghost = document.createElement("div");
+      ghost.className = "Root__right-sidebar duo-panel-ghost";
+      ghost.style.cssText = `top:${rect.top}px !important;height:${rect.height}px !important;width:${panel.dataset.duoWidth || 0}px !important;min-width:0 !important;visibility:visible !important`;
+      ghost.append(openCopy);
+      openCopy = null;
+      document.body.append(ghost);
+      ghost.addEventListener("animationend", () => ghost.remove(), { once: true });
+      setTimeout(() => ghost.remove(), 600);
+    }
+    panelWasOpen = open;
+    if (expanded) {
+      copyOpenPanel();
+      const width = Math.round(panel.getBoundingClientRect().width);
+      if (width) panel.dataset.duoWidth = width;
+    }
   }
 
   // Spotify's page bar shows its play button and title once the header scrolls away, marked only by a
@@ -733,7 +790,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // "Show less" sticks until the next song.
   let lyricsCardSongUri = "";
   function expandLyricsCard() {
-    if (!loadFilters().expandlyrics) return;
+    if (!loadFilters().expandlyrics || !document.querySelector(".Root__right-sidebar-expanded")) return;
     const uri = Spicetify.Player.data?.item?.uri;
     if (!uri || uri === lyricsCardSongUri) return;
     const toggle = [...document.querySelectorAll("[data-testid=lyrics-npv-section] button")]
@@ -741,6 +798,48 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (!toggle) return;
     lyricsCardSongUri = uri;
     if (toggle.textContent.trim() === "Show more") toggle.click();
+  }
+
+  // One toolbar button shows and hides the right panel, like an inspector toggle: at the toolbar's
+  // trailing edge while the panel is closed (its rail is hidden, user.css), and at the leading edge of
+  // the panel's own strip while it is open, opposite Friend Activity.
+  // Panel views' title bars fill in as their content scrolls, driven by a scroll timeline.
+  function tagPanelBars() {
+    for (const aside of document.querySelectorAll(".Root__right-sidebar-expanded aside:not([data-duo-bars])")) {
+      const bar = [...aside.querySelectorAll("div")].find((e) => /scroll/.test(getComputedStyle(e).animationTimeline));
+      if (!bar) continue;
+      bar.setAttribute("data-duo-panel-bar", "");
+      aside.setAttribute("data-duo-bars", "");
+      const list = [...aside.querySelectorAll("*")].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY));
+      if (!list) continue;
+      const sync = () => bar.toggleAttribute("data-duo-scrolled", list.scrollTop > 2);
+      list.addEventListener("scroll", sync, { passive: true });
+      sync();
+    }
+  }
+
+  function addPanelButton() {
+    const bar = document.querySelector(".main-actionButtons");
+    if (!bar) return;
+    let button = bar.querySelector(".duo-panel-button");
+    if (!button) {
+      button = document.createElement("button");
+      button.className = "duo-panel-button encore-internal-color-text-subdued";
+      button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.65" y="2.65" width="12.7" height="10.7" rx="2.35"/><path d="M10 3v10"/></svg>';
+      button.addEventListener("click", () => {
+        const panel = document.querySelector(".Root__right-sidebar");
+        const open = panel?.querySelector(".Root__right-sidebar-expanded");
+        const target = open
+          ? panel.querySelector(".Root__right-sidebar-expanded aside:not([data-duo-leaving]) :is(button[aria-label^='Hide'], button[aria-label='Close'])")
+          : panel?.querySelector("button[aria-label='Show Now Playing view']");
+        target?.click();
+      });
+      bar.append(button);
+    }
+    const label = document.querySelector(".Root__right-sidebar-expanded") ? "Hide sidebar" : "Show Now Playing view";
+    if (button.getAttribute("aria-label") !== label) {
+      button.setAttribute("aria-label", label);
+    }
   }
 
   function watchShortcuts() {
@@ -860,7 +959,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addPanelButton(); tagPanelBars(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 

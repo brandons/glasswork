@@ -1764,6 +1764,32 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar
   border-radius: 0 !important;
 }
 
+/* A closed right panel leaves no rail; the toolbar button (theme.js) reopens it. Open, the same button
+   sits at the leading edge of the panel's strip, replacing the panel's own hide button. */
+.duo-panel-button {
+  display: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > .duo-panel-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  order: 5;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  cursor: default;
+}
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > .duo-panel-button:hover {
+  color: var(--text-base);
+}
+html.duo-toolbar-mac.duo-searchfield-right .Root__right-sidebar:not(:has(.Root__right-sidebar-expanded)) {
+  width: 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden;
+}
+
 /* Sideways shelves run under both sidebars too, their first card still lined up with the page. */
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child section > .search-searchCategory-contentArea {
   margin-left: calc(-40px - var(--duo-page-inset, 0px)) !important;
@@ -1820,5 +1846,81 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar
 }
 html.duo-toolbar-mac .Root__globalNav .duo-panel-button svg {
   fill: none !important;
+}
+
+/* Right panel motion (theme.js). The page's width follows the panel's, so it animates with it. */
+@property --duo-panel-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes {
+  transition: --duo-panel-width 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes duo-panel-in {
+  from { transform: translateX(100%); }
+}
+@keyframes duo-panel-out {
+  to { transform: translateX(100%); }
+}
+@keyframes duo-panel-view-in {
+  from { opacity: 0; }
+}
+html.duo-panel-entering .Root__right-sidebar {
+  animation: duo-panel-in 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.duo-panel-ghost {
+  position: fixed;
+  right: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  animation: duo-panel-out 240ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+.duo-panel-ghost > * {
+  height: 100%;
+}
+.duo-panel-ghost button[aria-label="Show Now Playing view"] {
+  display: none !important;
+}
+/* Switching views: the outgoing one goes at once, the incoming one fades in. */
+html.duo-layout-panes .Root__right-sidebar aside[data-duo-leaving] {
+  display: none !important;
+}
+html.duo-layout-panes .Root__right-sidebar .Root__right-sidebar-expanded aside:not([data-duo-leaving]) {
+  animation: duo-panel-view-in 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes { transition: none; }
+  html.duo-layout-panes .Root__right-sidebar .Root__right-sidebar-expanded aside { animation: none; }
+}
+
+/* Panel title bars: when content scrolls under them, they turn into the sidebar's soft edge, like the
+   library's, instead of Spotify's opaque black bar and shadow. */
+.Root__right-sidebar [data-duo-panel-bar] {
+  --background-base: transparent;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  -webkit-mask: linear-gradient(#000 70%, transparent);
+  mask: linear-gradient(#000 70%, transparent);
+  animation: none !important;
+  background: transparent !important;
+  transition: background-color 0.2s ease-out, backdrop-filter 0.2s ease-out;
+}
+.Root__right-sidebar [data-duo-panel-bar][data-duo-scrolled] {
+  background: var(--duo-panel-material) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+/* Content leaving the top of a panel view fades into the strip instead of being cut off. */
+.Root__right-sidebar [data-duo-panel-bar] + *,
+.Root__right-sidebar aside:has([data-duo-panel-bar]) > :first-child {
+  -webkit-mask: linear-gradient(transparent, #000 14px);
+  mask: linear-gradient(transparent, #000 14px);
+}
+/* Spotify rounds each panel view with a black 8px ring around an inset shape; on the sidebar material
+   that ring shows as black corner notches and a boxed card. */
+.Root__right-sidebar aside > :first-child::after {
+  display: none !important;
 }
 
