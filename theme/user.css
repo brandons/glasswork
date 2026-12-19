@@ -217,6 +217,15 @@ html.duo-hide-studio .main-actionButtons > span:has(> button[aria-label=Studio])
 html.duo-hide-studio button[aria-label=Studio] {
   display: none !important;
 }
+html.duo-hide-social [data-restore-focus-key=buddy_feed],
+html.duo-hide-social [data-duo-jam],
+html.duo-hide-nowplaying aside[aria-label="Now playing view"] [data-duo-np=extra],
+html.duo-hide-smartshuffle [data-duo-dj],
+html.duo-hide-smartshuffle a[href="/playlist/37i9dQZF1EYkqdzj48dyYq"],
+html.duo-hide-smartshuffle [role=row]:has(a[href="/playlist/37i9dQZF1EYkqdzj48dyYq"]),
+html.duo-hide-smartshuffle [role=listitem]:has([aria-labelledby*="37i9dQZF1EYkqdzj48dyYq"]) {
+  display: none !important;
+}
 
 /* Dark mode matches macOS: #1E1E1E content on a #282828 window background. */
 html:not(.duo-light) .Root__top-container,
@@ -266,5 +275,13 @@ html.duo-light .main-actionBar-ActionBarRow button[data-encore-id=buttonSecondar
 /* Following feed release cards stay dark (KEEP_DARK); their artist links read the global link color. */
 html.duo-light .main-home-content > section [style*="--background-color"] {
   --spice-text: #ffffff;
+}
+
+/* Settings > Theme group headings. */
+.duo-settings-group {
+  margin-top: 16px;
+}
+.duo-settings-group:first-of-type {
+  margin-top: 4px;
 }
 

@@ -300,8 +300,20 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "audiobooks", label: "Hide audiobooks", detail: "Removes audiobook shelves from Home." },
     { key: "promotions", label: "Hide promotions", detail: "Removes announcements and banners like Meet DJ from Home." },
     { key: "studio", label: "Hide Spotify Studio", detail: "Removes the Studio button from the top bar." },
+    { key: "social", label: "Hide Jam and friend activity", detail: "Removes the Listening activity button and Jam invitations." },
+    { key: "nowplaying", label: "Simplify Now Playing", detail: "Shows only the song and the queue in the Now Playing sidebar." },
+    { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
   ];
+  // Settings > Theme, grouped by where in Spotify each one acts.
+  const GROUPS = [
+    { title: "Appearance", items: ["appearance"] },
+    { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
+    { title: "Sidebar and Now Playing", items: ["nowplaying"] },
+    { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
+  ];
+
   const STORE = "duo:home-filters";
+  const DJ = "37i9dQZF1EYkqdzj48dyYq";
   const loadFilters = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
 
   function applyFilters() {
@@ -324,6 +336,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       }
       if (kind) section.dataset.duoKind = kind;
       else delete section.dataset.duoKind;
+      if (section.querySelector(`a[href='/playlist/${DJ}']`) || /^Meet DJ/.test(section.textContent)) section.dataset.duoDj = "";
     }
     const chips = { All: "all", Podcasts: "podcasts", Audiobooks: "audiobooks" };
     for (const chip of document.querySelectorAll(".Root__main-view .e-101111-legacy-chip")) {
@@ -331,6 +344,36 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       if (kind) chip.dataset.duoKind = kind;
     }
     selectMusic();
+  }
+
+  // Sidebar sections have no ids; tag each by its heading so the queue can stay when the rest hide.
+  function tagNowPlaying() {
+    const view = document.querySelector("aside[aria-label='Now playing view']");
+    if (!view) return;
+    for (const heading of view.querySelectorAll("h2")) {
+      let section = heading;
+      while (section.parentElement && section.parentElement !== view && section.parentElement.childElementCount < 3) section = section.parentElement;
+      section.dataset.duoNp = heading.textContent.trim() === "Next in queue" ? "queue" : "extra";
+    }
+  }
+
+  function tagSocial() {
+    for (const card of document.querySelectorAll("aside[aria-label='Listening activity'] li")) {
+      if (card.querySelector("button[data-encore-id=buttonPrimary]") && /Jam/.test(card.textContent)) card.dataset.duoJam = "";
+    }
+  }
+
+  // Shuffle cycles off, on, Smart Shuffle; with Smart Shuffle hidden, the step into it turns shuffle off.
+  function watchShuffle() {
+    const intercept = (e) => {
+      if (!loadFilters().smartshuffle) return;
+      const button = e.target.closest?.("button[aria-label^='Enable Smart Shuffle']");
+      if (!button) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.type === "click") Spicetify.Platform.PlayerAPI.setShuffle(false);
+    };
+    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) document.addEventListener(type, intercept, true);
   }
 
   // When the All chip is hidden, Home opens on Music and stays there.
@@ -361,31 +404,37 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     title.textContent = "Theme";
     section.append(title);
     const selectRow = page.querySelector("[data-settings-row] select")?.closest("[data-settings-row]");
-    if (selectRow) {
-      const row = selectRow.cloneNode(true);
-      const name = row.querySelector("label");
-      name.textContent = "Appearance";
-      name.id = "duo-appearance-label";
-      name.classList.replace("encore-internal-color-text-subdued", "encore-internal-color-text-base");
-      const select = row.querySelector("select");
-      select.id = "duo-appearance";
-      select.setAttribute("aria-labelledby", name.id);
-      select.replaceChildren(
-        ...[
+    const pickers = {
+      appearance: {
+        label: "Appearance",
+        options: [
           ["auto", systemMode || !scheme.matches ? "Automatic" : "Automatic (needs the Duo Appearance helper)"],
           ["light", "Light"],
           ["dark", "Dark"],
-        ].map(([value, label]) => new Option(label, value)),
-      );
-      select.value = appearance();
-      select.addEventListener("change", () => {
-        localStorage.setItem(APPEARANCE, select.value);
-        applyAppearance();
-      });
-      section.append(row);
-    }
+        ],
+        value: appearance,
+        set: (value) => { localStorage.setItem(APPEARANCE, value); applyAppearance(); },
+      },
+    };
+    const pickerRow = (key) => {
+      if (!selectRow) return null;
+      const picker = pickers[key];
+      const row = selectRow.cloneNode(true);
+      const name = row.querySelector("label");
+      name.textContent = picker.label;
+      name.id = `duo-${key}-label`;
+      name.classList.replace("encore-internal-color-text-subdued", "encore-internal-color-text-base");
+      const select = row.querySelector("select");
+      select.id = `duo-${key}`;
+      select.setAttribute("aria-labelledby", name.id);
+      select.replaceChildren(...picker.options.map(([value, label]) => new Option(label, value)));
+      select.value = picker.value();
+      select.addEventListener("change", () => picker.set(select.value));
+      return row;
+    };
     const on = loadFilters();
-    for (const { key, label, detail } of FILTERS) {
+    const switchRow = (key) => {
+      const { label, detail } = FILTERS.find((f) => f.key === key);
       const row = templateRow.cloneNode(true);
       const [text, control] = row.children;
       const [name, description] = text.children;
@@ -404,7 +453,17 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         localStorage.setItem(STORE, JSON.stringify(next));
         applyFilters();
       });
-      section.append(row);
+      return row;
+    };
+    for (const group of GROUPS) {
+      const subheading = document.createElement("h3");
+      subheading.className = "e-101111-text encore-text-body-small-bold encore-internal-color-text-subdued duo-settings-group";
+      subheading.textContent = group.title;
+      section.append(subheading);
+      for (const key of group.items) {
+        const row = pickers[key] ? pickerRow(key) : switchRow(key);
+        if (row) section.append(row);
+      }
     }
     const display = [...page.querySelectorAll(":scope > div > h2")].find((h) => h.textContent.trim() === "Display");
     (display ? display.parentElement : templateSection).after(section);
@@ -414,7 +473,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 
@@ -436,6 +495,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     applyFilters();
     applyAppearance();
     watchPages();
+    watchShuffle();
     addTrafficLightBacking();
     watchMiniPlayer();
     connect();
