@@ -187,7 +187,12 @@ html.duo-light input[type=checkbox] ~ span > span:only-child {
 /* Hide filters (Settings > Theme). */
 html.duo-hide-podcasts [data-duo-kind=podcasts],
 html.duo-hide-audiobooks [data-duo-kind=audiobooks],
-html.duo-hide-promotions [data-duo-kind=promotions] {
+html.duo-hide-promotions [data-duo-kind=promotions],
+html.duo-hide-promotions [data-testid=home-ads-container] {
+  display: none !important;
+}
+/* With podcasts and audiobooks gone, Music is the only filter and "All" is redundant; clicking Music again returns to All. */
+html.duo-hide-podcasts.duo-hide-audiobooks [data-duo-kind=all] {
   display: none !important;
 }
 
@@ -257,3 +262,9 @@ html.duo-light .main-actionBar-ActionBarRow button[data-encore-id=buttonSecondar
   border-color: rgba(0, 0, 0, 0.14) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
+
+/* Following feed release cards stay dark (KEEP_DARK); their artist links read the global link color. */
+html.duo-light .main-home-content > section [style*="--background-color"] {
+  --spice-text: #ffffff;
+}
+

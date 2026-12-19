@@ -12,6 +12,8 @@
     ".main-view-container:has([data-testid=background-image]) [data-testid=entity-header]",
     // Photos with a dark scrim set inline, like the artist About card.
     "[style*='background-image: linear-gradient'][style*='url(']",
+    // Release cards in Home's Following feed, tinted with the artwork's color.
+    ".main-home-content > section [style*='--background-color']",
   ];
 
   // Spotify ships a complete light palette (.encore-light-theme) that it never uses on desktop.
@@ -296,7 +298,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   const FILTERS = [
     { key: "podcasts", label: "Hide podcasts and shows", detail: "Removes podcast and show shelves from Home." },
     { key: "audiobooks", label: "Hide audiobooks", detail: "Removes audiobook shelves from Home." },
-    { key: "promotions", label: "Hide promotions", detail: "Removes banners like Meet DJ from Home." },
+    { key: "promotions", label: "Hide promotions", detail: "Removes announcements and banners like Meet DJ from Home." },
     { key: "studio", label: "Hide Spotify Studio", detail: "Removes the Studio button from the top bar." },
   ];
   const STORE = "duo:home-filters";
@@ -314,7 +316,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     for (const section of home.querySelectorAll(":scope > section")) {
       let kind = "";
       if (section.dataset.testid !== "component-shelf") {
-        if (!section.querySelector("a[href^='/playlist/'], a[href^='/collection/']")) kind = "promotions";
+        if (!section.querySelector("a[href^='/playlist/'], a[href^='/collection/'], a[href^='/album/'], a[href^='/artist/']")) kind = "promotions";
       } else {
         const hrefs = [...section.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
         if (hrefs.some((h) => /^\/(author|audiobook)\//.test(h))) kind = "audiobooks";
@@ -323,11 +325,25 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       if (kind) section.dataset.duoKind = kind;
       else delete section.dataset.duoKind;
     }
-    const chips = { Podcasts: "podcasts", Audiobooks: "audiobooks" };
+    const chips = { All: "all", Podcasts: "podcasts", Audiobooks: "audiobooks" };
     for (const chip of document.querySelectorAll(".Root__main-view .e-101111-legacy-chip")) {
       const kind = chips[chip.textContent.trim()];
       if (kind) chip.dataset.duoKind = kind;
     }
+    selectMusic();
+  }
+
+  // When the All chip is hidden, Home opens on Music and stays there.
+  let musicSelectedAt = 0;
+  function selectMusic() {
+    const on = loadFilters();
+    if (!on.podcasts || !on.audiobooks || Date.now() - musicSelectedAt < 1000) return;
+    const chips = [...document.querySelectorAll(".Root__main-view .e-101111-legacy-chip")];
+    const all = chips.find((c) => c.dataset.duoKind === "all");
+    const music = chips.find((c) => c.textContent.trim() === "Music");
+    if (all?.getAttribute("aria-checked") !== "true" || !music) return;
+    musicSelectedAt = Date.now();
+    music.click();
   }
 
   // Built from clones of Spotify's own section and switch so it matches the page around it.
