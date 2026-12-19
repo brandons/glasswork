@@ -341,17 +341,19 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "arrowcursor", label: "Arrow cursor", detail: "Buttons and rows keep the arrow pointer, like other Mac apps.", className: "duo-arrow-cursor" },
     { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "duo-compact-headers" },
     { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
+    { key: "expandlyrics", label: "Expand lyrics in Now Playing", detail: "Opens the whole Lyrics card in the Now Playing sidebar for each song, instead of a short preview.", className: "duo-expand-lyrics" },
     { key: "nowplaying", label: "Simplify Now Playing", detail: "Shows only the song and the queue in the Now Playing sidebar." },
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
     { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "duo-preload" },
+    { key: "lyrics", label: "Fill in missing lyrics", detail: "When Spotify has no lyrics for a song, looks it up on LRCLIB, a free lyrics database. Sends the song's title and artist to lrclib.net.", className: "duo-lrclib" },
     { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "duo-instant-art" },
   ];
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
     { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "controls", "menus", "arrowcursor", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
-    { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "nowplaying"] },
-    { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
+    { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "expandlyrics", "nowplaying"] },
+    { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
     { title: "Performance", items: ["preload", "instantart"] },
   ];
 
@@ -405,6 +407,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function applyFilters() {
     const on = loadFilters();
     for (const { key, className } of FILTERS) root.classList.toggle(className || `duo-hide-${key}`, !!on[key]);
+    if (window.Spicetify?.Player?.data) loadLyrics();
   }
 
   // Shelves carry no type, so classify each by where its cards link.
@@ -535,6 +538,155 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     });
   }
 
+  // Missing lyrics from LRCLIB. Spotify marks such songs has_lyrics=false and never asks for lyrics, so
+  // Duo looks the song up itself, re-enables the lyrics button and draws the lines into Spotify's own
+  // (empty) lyrics page, which already carries the song's lyric colors.
+  const LRCLIB = "https://lrclib.net/api";
+  const LRCLIB_HEADERS = { headers: { "Lrclib-Client": "Duo Spicetify theme" } };
+  const SPEED_VERSION = /sped|speed|slowed|nightcore|reverb/i;
+  const VERSION_TAG = /\s*[([][^)\]]*(sped|speed|slowed|nightcore|reverb|remix|version|edit|mix)[^)\]]*[)\]]|\s+-\s+.*(sped|speed|slowed|nightcore|reverb|remix|version|edit).*$/gi;
+  const lyricsCache = new Map();
+  let lyrics = null; // { uri, lines: [{ time, text }], synced }
+
+  const parseLrc = (lrc, scale) =>
+    lrc.split("\n").flatMap((line) => {
+      const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+      return m ? [{ time: (+m[1] * 60 + +m[2]) * 1000 * scale, text: m[3].trim() }] : [];
+    });
+
+  async function findLyrics(item) {
+    const name = item.name;
+    const artist = item.artists?.[0]?.name || item.metadata?.artist_name || "";
+    const seconds = item.duration.milliseconds / 1000;
+    const exact = await fetch(`${LRCLIB}/get?${new URLSearchParams({ track_name: name, artist_name: artist, album_name: item.album?.name || "", duration: Math.round(seconds) })}`, LRCLIB_HEADERS);
+    if (exact.ok) {
+      const j = await exact.json();
+      if (j.syncedLyrics) return { lines: parseLrc(j.syncedLyrics, 1), synced: true };
+      if (j.plainLyrics) return { lines: j.plainLyrics.split("\n").map((text) => ({ time: 0, text })), synced: false };
+    }
+    // Versions (sped up, remixes) rarely have their own entry; fall back to the original song.
+    const original = name.replace(VERSION_TAG, "").trim();
+    if (original === name) return null;
+    const found = await (await fetch(`${LRCLIB}/search?${new URLSearchParams({ track_name: original, artist_name: artist })}`, LRCLIB_HEADERS)).json();
+    if (!Array.isArray(found)) return null;
+    const best = found.find((r) => r.syncedLyrics) || found.find((r) => r.plainLyrics);
+    if (!best) return null;
+    // A sped-up or slowed version is the same song at another speed, so its timings scale; a remix's
+    // structure differs, so it only gets the words.
+    if (best.syncedLyrics && best.duration && (SPEED_VERSION.test(name) || Math.abs(best.duration - seconds) < 3)) {
+      return { lines: parseLrc(best.syncedLyrics, seconds / best.duration), synced: true };
+    }
+    const words = best.plainLyrics || best.syncedLyrics.replace(/^\[[^\]]*\]\s?/gm, "");
+    return { lines: words.split("\n").map((text) => ({ time: 0, text })), synced: false };
+  }
+
+  async function loadLyrics() {
+    const item = Spicetify.Player.data?.item;
+    lyrics = null;
+    syncLyricsButton();
+    if (!item || !root.classList.contains("duo-lrclib") || item.metadata?.has_lyrics !== "false") return;
+    const uri = item.uri;
+    if (!lyricsCache.has(uri)) lyricsCache.set(uri, findLyrics(item).catch(() => null));
+    const found = await lyricsCache.get(uri);
+    if (Spicetify.Player.data?.item?.uri !== uri) return;
+    lyrics = found?.lines.length ? { uri, ...found } : null;
+    syncLyricsButton();
+    renderLyrics();
+  }
+
+  function syncLyricsButton() {
+    const button = document.querySelector("[data-testid=lyrics-button]");
+    if (!button) return;
+    const ours = !!lyrics && root.classList.contains("duo-lrclib");
+    if (ours) {
+      button.disabled = false;
+      button.dataset.duoLyrics = "";
+      button.setAttribute("aria-label", "Lyrics");
+      button.dataset.active = String(Spicetify.Platform.History.location.pathname === "/lyrics");
+    } else if (button.dataset.duoLyrics !== undefined) {
+      delete button.dataset.duoLyrics;
+      button.disabled = Spicetify.Player.data?.item?.metadata?.has_lyrics === "false";
+    }
+  }
+
+  function watchLyricsButton() {
+    const open = (e) => {
+      const button = e.target.closest?.("[data-testid=lyrics-button][data-duo-lyrics]");
+      if (!button) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.type !== "click") return;
+      const history = Spicetify.Platform.History;
+      if (history.location.pathname === "/lyrics") history.goBack();
+      else history.push("/lyrics");
+    };
+    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) document.addEventListener(type, open, true);
+  }
+
+  let lyricsFrame = 0;
+  function renderLyrics() {
+    const page = document.querySelector(".Root__main-view [style*='--lyrics-color-active']");
+    const existing = document.getElementById("duo-lyrics");
+    if (!page || !lyrics || Spicetify.Platform.History.location.pathname !== "/lyrics") {
+      existing?.remove();
+      page?.removeAttribute("data-duo-filled");
+      return;
+    }
+    if (existing?.dataset.uri === lyrics.uri && page.contains(existing)) return;
+    existing?.remove();
+    const box = document.createElement("div");
+    box.id = "duo-lyrics";
+    box.dataset.uri = lyrics.uri;
+    box.classList.toggle("duo-lyrics-synced", lyrics.synced);
+    for (const { time, text } of lyrics.lines) {
+      const line = document.createElement("div");
+      line.className = "duo-lyrics-line";
+      line.textContent = text || "♪";
+      if (lyrics.synced) line.addEventListener("click", () => Spicetify.Player.seek(time));
+      box.append(line);
+    }
+    const credit = document.createElement("div");
+    credit.className = "duo-lyrics-credit";
+    credit.textContent = "Lyrics from LRCLIB";
+    box.append(credit);
+    page.dataset.duoFilled = "";
+    page.append(box);
+    if (lyrics.synced) {
+      cancelAnimationFrame(lyricsFrame);
+      let current = -1;
+      const tick = () => {
+        if (!box.isConnected) return;
+        const now = Spicetify.Player.getProgress();
+        let index = -1;
+        while (index + 1 < lyrics.lines.length && lyrics.lines[index + 1].time <= now) index++;
+        if (index !== current) {
+          const lines = box.querySelectorAll(".duo-lyrics-line");
+          lines.forEach((el, i) => el.classList.toggle("duo-passed", i < index));
+          lines[current]?.classList.remove("duo-current");
+          lines[index]?.classList.add("duo-current");
+          lines[index]?.scrollIntoView({ block: "center", behavior: current === -1 ? "auto" : "smooth" });
+          current = index;
+        }
+        lyricsFrame = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+  }
+
+  // Expand the Now Playing lyrics card once per song, with Spotify's own "Show more", so choosing
+  // "Show less" sticks until the next song.
+  let lyricsCardSongUri = "";
+  function expandLyricsCard() {
+    if (!loadFilters().expandlyrics) return;
+    const uri = Spicetify.Player.data?.item?.uri;
+    if (!uri || uri === lyricsCardSongUri) return;
+    const toggle = [...document.querySelectorAll("[data-testid=lyrics-npv-section] button")]
+      .find((b) => /^Show (more|less)$/.test(b.textContent.trim()));
+    if (!toggle) return;
+    lyricsCardSongUri = uri;
+    if (toggle.textContent.trim() === "Show more") toggle.click();
+  }
+
   // When the All chip is hidden, Home opens on Music and stays there.
   let musicSelectedAt = 0;
   function selectMusic() {
@@ -635,7 +787,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 
@@ -661,6 +813,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     watchShuffle();
     watchQueries();
     watchHover();
+    watchLyricsButton();
+    Spicetify.Player.addEventListener("songchange", loadLyrics);
     addTrafficLightBacking();
     watchMiniPlayer();
     connect();

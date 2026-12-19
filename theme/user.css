@@ -1055,6 +1055,41 @@ html.duo-account-sidebar.duo-sidebar-collapsed .Root__globalNav [data-testid=use
   display: none;
 }
 
+/* Lyrics filled in from LRCLIB, drawn in Spotify's lyrics page with its lyric colors. */
+[data-duo-filled] > :not(#duo-lyrics) {
+  display: none !important;
+}
+#duo-lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 40px 48px 160px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+#duo-lyrics .duo-lyrics-line {
+  color: var(--text-base);
+  transition: opacity 0.25s;
+}
+#duo-lyrics.duo-lyrics-synced .duo-lyrics-line {
+  cursor: pointer;
+  opacity: 0.32;
+}
+#duo-lyrics.duo-lyrics-synced .duo-lyrics-line.duo-current {
+  opacity: 1;
+}
+#duo-lyrics.duo-lyrics-synced .duo-lyrics-line:not(.duo-current):hover {
+  opacity: 0.6;
+}
+#duo-lyrics .duo-lyrics-credit {
+  margin-top: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-subdued);
+}
+
 /* Spicetify's extension buttons sit in a scroller that clips the capsule's shadow. */
 html.duo-toolbar-mac :is(.spicetify-sc-scroller, .spicetify-sc-contentArea) {
   overflow: visible !important;
