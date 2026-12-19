@@ -1746,15 +1746,14 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container
   height: calc(100% + 64px);
   max-height: 320px;
 }
-/* Home's sticky chip bar sticks below the toolbar; its background, once stuck, reaches up behind it. */
+/* Home's chip bar scrolls away with the page instead of sticking as a colored band,
+   so only the glass toolbar stays over the content. */
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes div:has(> [data-testid=home-page]) > div:has(.search-searchCategory-contentArea) {
-  top: 64px !important;
+  position: relative !important;
+  top: 0 !important;
 }
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes div:has(> [data-testid=home-page]) > div:has(.search-searchCategory-contentArea) > div:first-child {
-  top: -64px !important;
-  height: calc(100% + 64px) !important;
-  left: calc(-1 * var(--duo-page-inset, 0px)) !important;
-  width: calc(100% + var(--duo-page-inset, 0px) + var(--duo-panel-width, 0px)) !important;
+  display: none !important;
 }
 
 /* Both sidebars are a translucent material over the page, as in Music: the page runs underneath them
