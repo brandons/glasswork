@@ -1559,8 +1559,7 @@ html.duo-toolbar-mac.duo-searchfield-right .custom-navlinks-scrollable_container
 html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons { display: contents !important; }
 /* The dissolved capsule's rim would otherwise stretch across the whole toolbar. */
 html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons::before { display: none; }
-html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > :not(button[aria-label="Listening activity"]) { order: 4; }
-html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button[aria-label="Listening activity"] { order: 5; margin-left: auto; }
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > * { order: 4; }
 html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button {
   flex: none;
   width: 36px !important;
@@ -1584,6 +1583,30 @@ html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button::before 
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
+}
+/* One capsule for everything after Home: the Spicetify apps' capsule grows by a button per action
+   (--duo-actions, from theme.js), and the actions, now plain buttons, slide back over that space. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-toolbar-grouped .custom-navlinks-scrollable_container {
+  margin-right: calc(-2px - var(--duo-actions) * 46px);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-toolbar-grouped .spicetify-sc-scroller > div {
+  margin-right: 0;
+  padding-right: calc(2px + var(--duo-actions) * 46px);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-toolbar-grouped .main-actionButtons > button:not(.duo-panel-button) {
+  width: 38px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-toolbar-grouped .main-actionButtons > button:not(.duo-panel-button):hover {
+  background: var(--duo-glass-hover) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-toolbar-grouped .main-actionButtons > button:not(.duo-panel-button)::before {
+  display: none;
 }
 /* With panes, the right panel runs up through the toolbar like a Finder inspector; the toolbar turns
    transparent over it (the window behind it is the same gray) and its Friend Activity button sits on
@@ -1703,10 +1726,6 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__main-view::be
   -webkit-mask: linear-gradient(#000 45%, transparent);
   mask: linear-gradient(#000 45%, transparent);
   pointer-events: none;
-}
-/* Friend Activity belongs to the right panel and hides with it. */
-html.duo-toolbar-mac.duo-searchfield-right .Root__top-container:not(:has(.Root__right-sidebar-expanded)) .main-actionButtons > button[aria-label="Listening activity"] {
-  display: none !important;
 }
 /* Header colors reach the top of the window; their contents stay below the toolbar. */
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-entityHeader-backgroundColor,

@@ -1143,6 +1143,13 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       });
       bar.append(button);
     }
+    // What's New, Friend Activity and the rest join the Spicetify apps' capsule; user.css widens it by
+    // one button per action showing.
+    const actions = [...bar.children].filter((e) => e !== button && getComputedStyle(e).display !== "none").length;
+    const grouped = actions > 0 && !!document.querySelector(".spicetify-sc-scroller > div");
+    const root = document.documentElement;
+    root.classList.toggle("duo-toolbar-grouped", grouped);
+    if (root.style.getPropertyValue("--duo-actions") !== String(actions)) root.style.setProperty("--duo-actions", actions);
     const label = document.querySelector(".Root__right-sidebar-expanded") ? "Hide sidebar" : "Show Now Playing view";
     if (button.getAttribute("aria-label") !== label) {
       button.setAttribute("aria-label", label);
