@@ -1640,6 +1640,156 @@ html.duo-toolbar-mac.duo-searchfield-right .searchInputCollapsed .main-topBar-se
   color: var(--text-subdued) !important;
 }
 
+/* Toolbar layout: Mac, with panes. No toolbar background: the library and the page run to the top of the
+   window and scroll under the toolbar, as in Music, with a soft blur under the buttons (the scroll edge
+   effect). Pages start 64pt down; header colors and artwork start at the very top. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.Root__nav-bar, .Root__main-view) {
+  grid-row-start: top-banner !important;
+  border-top: 0 !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__nav-bar {
+  padding-top: 52px !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__main-view .main-view-container__scroll-node-child {
+  padding-top: 64px;
+}
+/* Spotify's own page bar (title and play button once you scroll) covers the toolbar's strip too, so the
+   toolbar takes on the page's color as you scroll; its contents sit below the toolbar. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-topBar-container {
+  height: 128px !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-topBar-background {
+  height: 64px !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-topBar-container[data-duo-titled] .main-topBar-background {
+  height: 100% !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-topBar-topbarContentContainer {
+  margin-top: 64px;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__main-view::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 72px;
+  z-index: 4;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask: linear-gradient(#000 45%, transparent);
+  mask: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+/* Friend Activity belongs to the right panel and hides with it. */
+html.duo-toolbar-mac.duo-searchfield-right .Root__top-container:not(:has(.Root__right-sidebar-expanded)) .main-actionButtons > button[aria-label="Listening activity"] {
+  display: none !important;
+}
+/* Header colors reach the top of the window; their contents stay below the toolbar. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-entityHeader-backgroundColor,
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-entityHeader-container > [style*="--background-base"] {
+  top: -64px !important;
+  height: calc(100% + 64px) !important;
+  left: calc(-1 * var(--duo-page-inset, 0px)) !important;
+  width: calc(100% + var(--duo-page-inset, 0px) + var(--duo-panel-width, 0px)) !important;
+}
+/* The color band under the play button row runs under both sidebars too. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-actionBarBackground-background {
+  left: calc(-1 * var(--duo-page-inset, 0px)) !important;
+  width: calc(100% + var(--duo-page-inset, 0px) + var(--duo-panel-width, 0px)) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child div:has(> [data-testid=home-page]) > div:first-child {
+  top: 0 !important;
+  left: 0 !important;
+  height: calc(100% + 64px);
+  max-height: 320px;
+}
+/* Home's sticky chip bar sticks below the toolbar; its background, once stuck, reaches up behind it. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes div:has(> [data-testid=home-page]) > div:has(.search-searchCategory-contentArea) {
+  top: 64px !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes div:has(> [data-testid=home-page]) > div:has(.search-searchCategory-contentArea) > div:first-child {
+  top: -64px !important;
+  height: calc(100% + 64px) !important;
+  left: calc(-1 * var(--duo-page-inset, 0px)) !important;
+  width: calc(100% + var(--duo-page-inset, 0px) + var(--duo-panel-width, 0px)) !important;
+}
+
+/* Both sidebars are a translucent material over the page, as in Music: the page runs underneath them
+   (header colors and artwork show through, blurred) while its content and page bar stop at their
+   edges (--duo-page-inset and --duo-panel-width, from theme.js) and its scroll bar at the panel's. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__main-view {
+  grid-column-start: left-sidebar-start !important;
+  grid-column-end: right-sidebar-end !important;
+  z-index: 0;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__main-view :is(.main-view-container__scroll-node-child, .main-topBar-topbarContentContainer) {
+  padding-left: var(--duo-page-inset, 0px) !important;
+  padding-right: var(--duo-panel-width, 0px) !important;
+}
+/* The sidebar material is always tinted away from the page (darker in light mode, lighter in dark)
+   and edged with a hairline, so a sidebar never runs into the page behind it. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.Root__nav-bar, .Root__right-sidebar) {
+  --duo-panel-material: rgba(232, 232, 234, 0.62);
+  --duo-edge-tint: rgba(234, 234, 236, 0.45);
+  --duo-bar-tint: rgba(236, 236, 238, 0.86);
+  --duo-panel-edge: rgba(0, 0, 0, 0.1);
+  background: var(--duo-panel-material) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-light) :is(.Root__nav-bar, .Root__right-sidebar) {
+  --duo-panel-material: rgba(58, 58, 60, 0.55);
+  --duo-edge-tint: rgba(46, 46, 48, 0.4);
+  --duo-bar-tint: rgba(44, 44, 46, 0.86);
+  --duo-panel-edge: rgba(255, 255, 255, 0.09);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__nav-bar {
+  box-shadow: inset -0.5px 0 0 var(--duo-panel-edge);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar {
+  box-shadow: inset 0.5px 0 0 var(--duo-panel-edge);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__main-view .os-scrollbar-vertical {
+  right: var(--duo-panel-width, 0px) !important;
+  top: 68px !important;
+}
+/* The track also stops above the floating player. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes.duo-player-floating .Root__main-view .os-scrollbar-vertical {
+  bottom: 74px !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar :is(.Root__right-sidebar-peek, .Root__right-sidebar-overlayWrapper, .Root__right-sidebar-peekContent, aside, aside > div:first-child, .main-nowPlayingView-container) {
+  background-color: transparent !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar aside::before {
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* Sideways shelves run under both sidebars too, their first card still lined up with the page. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child section > .search-searchCategory-contentArea {
+  margin-left: calc(-40px - var(--duo-page-inset, 0px)) !important;
+  margin-right: calc(-40px - var(--duo-panel-width, 0px)) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child section > .search-searchCategory-contentArea > .search-searchCategory-categoryGrid {
+  scroll-padding-left: calc(28px + var(--duo-page-inset, 0px)) !important;
+  scroll-padding-right: calc(28px + var(--duo-panel-width, 0px)) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child section > .search-searchCategory-contentArea > .search-searchCategory-categoryGrid > :first-child {
+  padding-left: var(--duo-page-inset, 0px) !important;
+  padding-right: var(--duo-panel-width, 0px) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child section > .search-searchCategory-contentArea > .search-searchCategory-categoryGrid + div {
+  left: calc(8px + var(--duo-page-inset, 0px)) !important;
+  right: calc(8px + var(--duo-panel-width, 0px)) !important;
+}
+/* Page backgrounds that reach under the sidebars must never make the page itself scroll sideways. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node [data-overlayscrollbars-viewport] {
+  overflow-x: hidden !important;
+}
+/* The artist header image starts at the window's left edge, under the library, like other headers. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes [data-testid=artist-page] > div > div > [style^="--background-base"] {
+  left: 0 !important;
+}
+
 /* Toolbar glyphs and the search placeholder use the glass's own label color, not Spotify's subdued
    gray, which disappears over saturated page colors. */
 html.duo-toolbar-mac .Root__globalNav :is(.main-globalNav-historyButtons, .spicetify-sc-scroller, .main-actionButtons, .main-globalNav-searchContainer > button[aria-label=Home], .main-globalNav-searchInputSection) :is(button, button svg, a, a svg) {

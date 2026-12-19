@@ -396,7 +396,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     root.style.setProperty("--duo-sidebar-left", `${r.left}px`);
     root.style.setProperty("--duo-sidebar-width", `${r.width}px`);
     root.style.setProperty("--duo-sidebar-bottom", `${innerHeight - r.bottom}px`);
-    root.classList.toggle("duo-sidebar-collapsed", r.width < 120);
+    // The page runs under the library by its width (user.css), except when Spotify widens the library
+    // over the whole window, where that would feed back into the library's own width.
+    const full = !!nav.querySelector("button[aria-label='Minimize Your Library']");
+    root.style.setProperty("--duo-page-inset", `${full ? 0 : r.width}px`);
+    // From Spotify's own toggle rather than the width, which user.css sets while collapsed.
+    const collapsed = nav.querySelector("button[aria-label='Open Your Library']") ? true
+      : nav.querySelector("button[aria-label='Collapse Your Library']") ? false : r.width < 120;
+    if (collapsed !== root.classList.contains("duo-sidebar-collapsed")) root.classList.toggle("duo-sidebar-collapsed", collapsed);
   }
   let observedNav = null;
   const navObserver = new ResizeObserver(placeAccount);
@@ -408,6 +415,46 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     navObserver.observe(nav);
   }
   addEventListener("resize", placeAccount);
+
+  // The right panel's width, for pages that run underneath it (user.css, Toolbar layout: Mac).
+  let observedPanel = null;
+  function syncPanelWidth() {
+    const panel = document.querySelector(".Root__right-sidebar");
+    const open = panel?.querySelector(".Root__right-sidebar-expanded");
+    const width = `${open ? Math.round(panel.getBoundingClientRect().width) : 0}px`;
+    if (root.style.getPropertyValue("--duo-panel-width") !== width) root.style.setProperty("--duo-panel-width", width);
+  }
+  const panelObserver = new ResizeObserver(syncPanelWidth);
+  const panelMutations = new MutationObserver(() => { syncPanelWidth(); });
+  function watchPanel() {
+    syncPanelWidth();
+    const panel = document.querySelector(".Root__right-sidebar");
+    if (!panel || panel === observedPanel) return;
+    if (observedPanel) panelObserver.unobserve(observedPanel);
+    observedPanel = panel;
+    panelObserver.observe(panel);
+    panelMutations.disconnect();
+    panelMutations.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
+
+  // Spotify's page bar shows its play button and title once the header scrolls away, marked only by a
+  // hashed class it sets a moment after scrolling; user.css fills the bar's lower strip only while
+  // they show.
+  let observedBar = null;
+  const barObserver = new MutationObserver(() => syncPageBar());
+  function syncPageBar() {
+    const bar = document.querySelector(".main-topBar-container");
+    if (!bar) return;
+    if (bar !== observedBar) {
+      barObserver.disconnect();
+      observedBar = bar;
+      barObserver.observe(bar, { attributes: true, attributeFilter: ["class"], subtree: true });
+    }
+    const first = bar.querySelector(".main-topBar-topbarContent")?.firstElementChild;
+    const titled = !!first && getComputedStyle(first).visibility === "visible";
+    if (bar.hasAttribute("data-duo-titled") !== titled) bar.toggleAttribute("data-duo-titled", titled);
+  }
+
 
   const STORE = "duo:home-filters";
   const DJ = "37i9dQZF1EYkqdzj48dyYq";
@@ -813,7 +860,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 
