@@ -2250,6 +2250,42 @@ html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-pane
   top: 108px !important;
 }
 
+/* Home: shelves open on their own pages from their titles; no separate "Show all" links. */
+.main-home-content [class*=list-row__slot] > a[href^="/section/"],
+.main-home-content [class*=list-row__slot] > a[href^="/recents"] {
+  display: none !important;
+}
+
+/* Home shortcuts, in panes (sidebars float over the page): cards keep one size whatever the sidebars do,
+   and when they don't all fit, the two rows scroll sideways under the sidebars like the shelves below.
+   In the Cards layout the page itself narrows, so Spotify's own fit-to-width grid stays. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .view-homeShortcutsGrid-grid {
+  grid-template-columns: none !important;
+  grid-template-rows: repeat(2, auto) !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: 279px !important;
+  gap: 12px !important;
+  --item-height: 64px !important;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .view-homeShortcutsGrid-grid::-webkit-scrollbar {
+  display: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .view-homeShortcutsGrid-grid > * {
+  scroll-snap-align: start;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .view-homeShortcutsGrid-grid {
+  margin-left: calc(-40px - var(--duo-page-inset, 0px)) !important;
+  margin-right: calc(-40px - var(--duo-panel-width, 0px)) !important;
+  padding-left: calc(40px + var(--duo-page-inset, 0px)) !important;
+  padding-right: calc(40px + var(--duo-panel-width, 0px)) !important;
+  scroll-padding-left: calc(40px + var(--duo-page-inset, 0px));
+  scroll-padding-right: calc(40px + var(--duo-panel-width, 0px));
+}
+
 /* The library list never scrolls sideways. */
 .Root__nav-bar .os-scrollbar-horizontal {
   display: none !important;
