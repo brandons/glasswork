@@ -654,6 +654,150 @@ html.duo-menus-mac:not(.duo-light) .main-contextMenu-tippy {
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 3px 10px rgba(0, 0, 0, 0.4) !important;
 }
 
+/* Controls: Mac. Measured against macOS 27 System Settings, Finder and Music. */
+html.duo-controls-mac {
+  --duo-track: rgba(118, 118, 128, 0.12);
+  --duo-knob: #ffffff;
+  --duo-knob-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.16);
+  --duo-fill: rgba(0, 0, 0, 0.06);
+  --duo-fill-hover: rgba(0, 0, 0, 0.1);
+  --duo-label: rgba(0, 0, 0, 0.85);
+  --duo-secondary-label: rgba(0, 0, 0, 0.5);
+  --duo-stripe: rgba(0, 0, 0, 0.035);
+  --duo-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='black' fill-opacity='.06'/%3E%3Cpath d='m7 8 3-3 3 3M7 12l3 3 3-3' fill='none' stroke='black' stroke-opacity='.7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+html.duo-controls-mac:not(.duo-light) {
+  --duo-track: rgba(118, 118, 128, 0.24);
+  --duo-knob: rgba(255, 255, 255, 0.24);
+  --duo-knob-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --duo-fill: rgba(255, 255, 255, 0.12);
+  --duo-fill-hover: rgba(255, 255, 255, 0.18);
+  --duo-label: rgba(255, 255, 255, 0.88);
+  --duo-secondary-label: rgba(255, 255, 255, 0.55);
+  --duo-stripe: rgba(255, 255, 255, 0.04);
+  --duo-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='white' fill-opacity='.12'/%3E%3Cpath d='m7 8 3-3 3 3M7 12l3 3 3-3' fill='none' stroke='white' stroke-opacity='.8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Pop-up buttons: borderless value with the chevron disc, as in System Settings. */
+html.duo-controls-mac :is([data-testid=settings-page] select, #duo-settings select) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  height: 24px !important;
+  padding: 0 30px 0 8px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--duo-chevrons) right 2px center / 20px 20px no-repeat transparent !important;
+  box-shadow: none !important;
+  color: var(--duo-label) !important;
+  font-size: 13px !important;
+  text-align: right;
+}
+html.duo-controls-mac :is([data-testid=settings-page] select, #duo-settings select) + svg,
+html.duo-controls-mac :is(button[aria-controls=sort-and-view-picker], .x-sortBox-sortDropdown) svg {
+  display: none !important;
+}
+html.duo-controls-mac :is(button[aria-controls=sort-and-view-picker], .x-sortBox-sortDropdown) {
+  height: 24px !important;
+  min-height: 0 !important;
+  padding: 0 26px 0 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--duo-chevrons) right 2px center / 20px 20px no-repeat transparent !important;
+  box-shadow: none !important;
+  color: var(--duo-label) !important;
+}
+html.duo-controls-mac :is(button[aria-controls=sort-and-view-picker], .x-sortBox-sortDropdown) * {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--duo-label) !important;
+}
+
+/* Push buttons: 24pt gray capsules with 13pt labels; the default (primary) action keeps the accent fill. */
+html.duo-controls-mac button:is([data-encore-id=buttonSecondary], [data-encore-id=buttonPrimary]):not([class*=icon-only], [data-testid=play-button]) {
+  min-block-size: 0 !important;
+}
+html.duo-controls-mac button:is([data-encore-id=buttonSecondary], [data-encore-id=buttonPrimary]):not([class*=icon-only], [data-testid=play-button]) > span:not([class*=icon-only]) {
+  min-block-size: 0 !important;
+  height: 24px !important;
+  padding: 0 12px !important;
+  gap: 6px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html.duo-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]),
+html.duo-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]) > span {
+  border: 0 !important;
+  box-shadow: none !important;
+  height: 24px !important;
+  min-block-size: 0 !important;
+  padding-block: 0 !important;
+  background: var(--duo-fill) !important;
+  border-radius: 999px !important;
+  color: var(--duo-label) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html.duo-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]):hover,
+html.duo-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]):hover > span {
+  background: var(--duo-fill-hover) !important;
+  transform: none !important;
+}
+/* Spotify pins a leading icon absolutely and pads the label around it; let it flow instead. */
+html.duo-controls-mac button:is([data-encore-id=buttonSecondary], [data-encore-id=buttonPrimary]):not([class*=icon-only]) [class*=icon-wrapper] {
+  position: static !important;
+}
+html.duo-controls-mac button[data-encore-id=buttonSecondary] svg,
+html.duo-controls-mac button[data-encore-id=buttonPrimary]:not([class*=icon-only]) > span svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Track lists as a Mac table: quiet header, sorted column in bold, striped rows, accent selection. */
+html.duo-controls-mac .main-trackList-trackListHeaderRow {
+  border-bottom: 1px solid var(--duo-hairline, rgba(0, 0, 0, 0.1)) !important;
+}
+html.duo-controls-mac .main-trackList-trackListHeaderRow :is(span, div, button) {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: var(--duo-secondary-label) !important;
+}
+html.duo-controls-mac .main-trackList-trackListHeaderRow [aria-sort=ascending] *,
+html.duo-controls-mac .main-trackList-trackListHeaderRow [aria-sort=descending] * {
+  font-weight: 600 !important;
+  color: var(--duo-label) !important;
+}
+html.duo-controls-mac .main-trackList-trackListRow {
+  border-radius: 6px !important;
+}
+html.duo-controls-mac [role=row]:is([aria-rowindex$="1"], [aria-rowindex$="3"], [aria-rowindex$="5"], [aria-rowindex$="7"], [aria-rowindex$="9"]):not([aria-rowindex="1"]) .main-trackList-trackListRow {
+  background-color: var(--duo-stripe);
+}
+html.duo-controls-mac .main-trackList-trackListRow:hover:not(.main-trackList-selected) {
+  background-color: rgba(127, 127, 127, 0.08) !important;
+}
+html.duo-controls-mac .main-trackList-trackListRow :is(.main-trackList-rowTitle, .main-trackList-rowSectionVariable, .main-trackList-rowSectionEnd, .main-trackList-number) {
+  font-size: 13px !important;
+}
+html.duo-controls-mac .main-trackList-trackListRow .main-trackList-rowSubTitle,
+html.duo-controls-mac .main-trackList-trackListRow .main-trackList-rowSubTitle * {
+  font-size: 12px !important;
+}
+html.duo-controls-mac :is([role=row][aria-selected=true], .main-trackList-selected) .main-trackList-trackListRow,
+html.duo-controls-mac .main-trackList-trackListRow.main-trackList-selected {
+  background-color: AccentColor !important;
+  --text-base: AccentColorText;
+  --text-subdued: color-mix(in srgb, AccentColorText 80%, transparent);
+  --essential-base: AccentColorText;
+  --essential-subdued: color-mix(in srgb, AccentColorText 80%, transparent);
+  color: AccentColorText;
+}
+html.duo-controls-mac :is([role=row][aria-selected=true], .main-trackList-selected) .main-trackList-trackListRow *,
+html.duo-controls-mac .main-trackList-trackListRow.main-trackList-selected * {
+  color: inherit;
+}
+
 /* Spicetify's extension buttons sit in a scroller that clips the capsule's shadow. */
 html.duo-toolbar-mac :is(.spicetify-sc-scroller, .spicetify-sc-contentArea) {
   overflow: visible !important;

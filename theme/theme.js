@@ -313,7 +313,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   ];
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
-    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "menus", "arrowcursor", "compactheaders"] },
+    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "controls", "menus", "arrowcursor", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Sidebar and Now Playing", items: ["compactlibrary", "nowplaying"] },
     { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
@@ -326,6 +326,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     accent: { label: "Accent color", options: [["spotify", "Spotify green"], ["macos", "macOS"]] },
     menus: { label: "Menus and tooltips", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     toolbar: { label: "Toolbar", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
+    controls: { label: "Controls", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
   };
   const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
   function applyLooks() {
