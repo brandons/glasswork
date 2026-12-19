@@ -1603,6 +1603,31 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar
   height: calc(100% - 64px) !important;
   max-height: calc(100% - 64px) !important;
 }
+/* Every panel view starts at the window top instead: its title shares the toolbar row, after the
+   panel button, as an inspector's title does. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar aside:has(:is([data-duo-panel-bar], .main-nowPlayingView-headerContainer)) > :first-child {
+  margin-top: 0 !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+  height: 100% !important;
+  max-height: 100% !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar [data-duo-panel-bar] + * {
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+/* The title row lies inside the toolbar's window-drag strip; its tabs and buttons must take clicks. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar :is([data-duo-panel-bar], .main-nowPlayingView-headerContainer) {
+  -webkit-app-region: no-drag;
+}
+/* The panel button beside the title already closes the panel, so each view's own close button goes,
+   leaving room for Queue's tabs. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar .main-nowPlayingView-headerContainer button:is([aria-label=Close], [aria-label^=Hide]) {
+  display: none !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar :is([data-duo-panel-bar], .main-nowPlayingView-headerContainer) {
+  padding-left: 62px !important;
+}
 /* Spotify draws dark inverse corners beside the panel to fake a rounded page edge; the page now runs
    under the panel, so they would only show as black notches. */
 html.duo-layout-panes .Root__right-sidebar-fauxMainViewEnd {
