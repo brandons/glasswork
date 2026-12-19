@@ -798,6 +798,12 @@ html.duo-controls-mac .main-trackList-trackListRow.main-trackList-selected * {
   color: inherit;
 }
 
+/* Instant artwork: Spotify fades every image in over 250ms, even ones already in the cache. */
+html.duo-instant-art img.main-image-image.main-image-loaded {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
 /* Spicetify's extension buttons sit in a scroller that clips the capsule's shadow. */
 html.duo-toolbar-mac :is(.spicetify-sc-scroller, .spicetify-sc-contentArea) {
   overflow: visible !important;

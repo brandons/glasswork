@@ -20,27 +20,35 @@
   // Re-target those rules at the root so light mode uses Spotify's own light tokens. spicetify's
   // replace_colors turned their hex values into --spice-* vars, which Duo flips in light mode, so
   // resolve them to the dark-mode literals first.
-  function buildLightTokens() {
-    // The macOS accent setting overrides --spice-button*; read Spotify's own values, not the override.
+  // Spotify adds stylesheets as views load; each one is converted once into its own small sheet, so
+  // a new view costs a scan of its own rules rather than a rebuild of every rule in the app.
+  const darkSpice = {};
+  let darkTokens = "";
+  const lightAnimations = new Set();
+  const animated = new Map();
+  const converted = new Map();
+  let sheetCount = 0;
+
+  // The --spice-* values never change, so they are read once. The light class (and the macOS accent
+  // override) come off just long enough to read Spotify's own dark values.
+  function readDarkSpice() {
+    if (Object.keys(darkSpice).length) return;
     const wasLight = root.classList.contains(LIGHT_CLASS);
     const wasAccent = root.classList.contains("duo-accent-macos");
     root.classList.remove(LIGHT_CLASS, "duo-accent-macos");
-    // getComputedStyle is live: copy the dark values out before light mode comes back on.
     const cs = getComputedStyle(root);
-    const dark = {};
-    for (const name of [...cs].filter((n) => n.startsWith("--spice-"))) dark[name] = cs.getPropertyValue(name).trim();
+    for (const name of [...cs].filter((n) => n.startsWith("--spice-"))) darkSpice[name] = cs.getPropertyValue(name).trim();
     root.classList.toggle(LIGHT_CLASS, wasLight);
     root.classList.toggle("duo-accent-macos", wasAccent);
-    const spice = (name) => dark[`--spice-${name}`] ?? "";
-    const resolve = (text) =>
-      text
-        .replace(/var\(--spice-rgb-([a-z-]+)\)/g, (_, n) => spice(`rgb-${n}`))
-        .replace(/var\(--spice-([a-z-]+)\)/g, (_, n) => spice(n));
+  }
+  const spice = (name) => darkSpice[`--spice-${name}`] ?? "";
+  const resolve = (text) =>
+    text
+      .replace(/var\(--spice-rgb-([a-z-]+)\)/g, (_, n) => spice(`rgb-${n}`))
+      .replace(/var\(--spice-([a-z-]+)\)/g, (_, n) => spice(n));
 
+  function lightRules(sheet) {
     let css = "";
-    let darkTokens = "";
-    const lightAnimations = new Set();
-    const animated = [];
     const walk = (rules) => {
       for (const rule of rules) {
         if (rule instanceof CSSKeyframesRule) {
@@ -49,7 +57,7 @@
           continue;
         }
         if (rule.cssRules && !rule.selectorText) { walk(rule.cssRules); continue; }
-        if (rule.style?.animationName) animated.push(rule);
+        if (rule.style?.animationName) animated.set(rule.selectorText, rule.style.animationName);
         if (!rule.selectorText) continue;
         if (rule.selectorText.replace(/\s*,\s*/g, ",") === ".encore-dark-theme,.encore-dark-theme .encore-base-set") {
           darkTokens = resolve(rule.style.cssText);
@@ -69,22 +77,23 @@
         css += `${selector}{${resolve(rule.style.cssText)}}\n`;
       }
     };
-    for (const sheet of document.styleSheets) {
-      if (sheet.ownerNode?.id?.startsWith("duo-")) continue;
-      try { walk(sheet.cssRules); } catch { /* cross-origin sheet */ }
-    }
-    for (const rule of animated) {
-      const name = rule.style.animationName;
+    walk(sheet.cssRules);
+    return css;
+  }
+
+  // Rules that depend on every sheet (animations defined in one and used in another, the dark token
+  // set) live in one last sheet so they still win over the per-sheet ones.
+  function finalRules() {
+    let css = "";
+    for (const [selectorText, name] of animated) {
       if (!lightAnimations.has(name)) continue;
-      const selector = rule.selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+      const selector = selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
       css += `${selector}{animation-name:${name}-duo-light}\n`;
     }
     // "Inverted" pieces (selected chips, tooltips) are white in dark mode, so they go dark in light mode.
-    if (darkTokens) css += `html.${LIGHT_CLASS}.${LIGHT_CLASS} .encore-inverted-light-set.encore-inverted-light-set{${darkTokens}color:var(--text-base)}\n`;
-    if (darkTokens) {
-      const selector = KEEP_DARK.flatMap((s) => s.split(",")).map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
-      css += `${selector}{${darkTokens}color:var(--text-base)}\n`;
-    }
+    css += `html.${LIGHT_CLASS}.${LIGHT_CLASS} .encore-inverted-light-set.encore-inverted-light-set{${darkTokens}color:var(--text-base)}\n`;
+    const selector = KEEP_DARK.flatMap((s) => s.split(",")).map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
+    css += `${selector}{${darkTokens}color:var(--text-base)}\n`;
     return css;
   }
 
@@ -183,18 +192,43 @@
   }
 
   function installTokens() {
-    const css = buildLightTokens();
-    if (!css) return false;
-    let style = document.getElementById("duo-light-tokens");
-    if (!style) {
-      style = document.createElement("style");
-      style.id = "duo-light-tokens";
-      document.head.appendChild(style);
+    readDarkSpice();
+    const live = new Set(document.styleSheets);
+    let changed = false;
+    for (const [sheet, { style }] of converted) {
+      if (!live.has(sheet)) { style.remove(); converted.delete(sheet); changed = true; }
     }
-    style.textContent = css;
-    syncMiniPlayer();
+    for (const sheet of live) {
+      if (sheet.ownerNode?.id?.startsWith("duo-")) continue;
+      let count;
+      try { count = sheet.cssRules.length; } catch { continue; } // cross-origin sheet
+      const known = converted.get(sheet);
+      if (known?.count === count) continue;
+      let style = known?.style;
+      if (!style) {
+        style = document.createElement("style");
+        style.id = `duo-light-sheet-${++sheetCount}`;
+        document.head.append(style);
+      }
+      style.textContent = lightRules(sheet);
+      converted.set(sheet, { count, style });
+      changed = true;
+    }
+    if (!darkTokens) return false;
+    if (changed) {
+      let final = document.getElementById("duo-light-final");
+      if (!final) {
+        final = document.createElement("style");
+        final.id = "duo-light-final";
+      }
+      final.textContent = finalRules();
+      document.head.append(final);
+      syncMiniPlayer();
+    }
     return true;
   }
+
+  const lightCss = () => [...document.querySelectorAll("style[id^='duo-light-']")].map((s) => s.textContent).join("");
 
   // The mini player is a separate Picture-in-Picture document with its own stylesheets, and its
   // .encore-dark-theme sits on an inner element rather than <html>, so light tokens must target that too.
@@ -207,15 +241,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
 `;
   function syncMiniPlayer() {
     const doc = window.documentPictureInPicture?.window?.document;
-    const tokens = document.getElementById("duo-light-tokens");
-    if (!doc?.head || !tokens) return;
+    if (!doc?.head || !darkTokens) return;
     let style = doc.getElementById("duo-light-tokens");
     if (!style) {
       style = doc.createElement("style");
       style.id = "duo-light-tokens";
       doc.head.append(style);
     }
-    const css = tokens.textContent.replaceAll(
+    const css = lightCss().replaceAll(
       `:is(html.${LIGHT_CLASS}, html.${LIGHT_CLASS} .encore-light-theme)`,
       `:is(html.${LIGHT_CLASS}, html.${LIGHT_CLASS} .encore-light-theme, html.${LIGHT_CLASS} .encore-dark-theme)`,
     ) + MINI_CSS;
@@ -285,7 +318,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     const rescan = () => {
       clearTimeout(pending);
-      pending = setTimeout(installTokens, 50);
+      pending = setTimeout(installTokens, 0);
     };
     new MutationObserver((mutations) => {
       for (const m of mutations) {
@@ -310,6 +343,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
     { key: "nowplaying", label: "Simplify Now Playing", detail: "Shows only the song and the queue in the Now Playing sidebar." },
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
+    { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "duo-preload" },
+    { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "duo-instant-art" },
   ];
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
@@ -317,6 +352,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Sidebar and Now Playing", items: ["compactlibrary", "nowplaying"] },
     { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
+    { title: "Performance", items: ["preload", "instantart"] },
   ];
 
   // Two-way looks, stored as duo:<key> and applied as html.duo-<key>-<value> for anything but the first option.
@@ -407,6 +443,70 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       if (e.type === "click") Spicetify.Platform.PlayerAPI.setShuffle(false);
     };
     for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) document.addEventListener(type, intercept, true);
+  }
+
+  // Preload on hover. Spotify keeps no cache of its page queries, so the theme asks for an artist's or
+  // album's page query while the pointer rests on a link, and hands that response to the page if it
+  // asks for the same thing shortly after. The query hash and variables are copied from the last
+  // request Spotify made for that page type, so the preload matches what the page will send.
+  const PRELOADABLE = { artist: "queryArtistOverview", album: "getAlbum" };
+  const PRELOAD_TTL = 30000;
+  const seenQueries = {};
+  const wanted = new Set();
+  const preloaded = new Map();
+  const queryKey = (op, variables) => `${op}:${JSON.stringify(variables, Object.keys(variables).sort())}`;
+
+  function watchQueries() {
+    const fetch = window.fetch;
+    const ops = Object.values(PRELOADABLE);
+    window.fetch = function (input, init) {
+      let query;
+      try {
+        if (typeof init?.body === "string" && String(input?.url || input).includes("/pathfinder/")) query = JSON.parse(init.body);
+      } catch { /* not JSON */ }
+      const op = query?.operationName;
+      if (!ops.includes(op) || !query.variables) return fetch.apply(this, arguments);
+      seenQueries[op] = { variables: query.variables, sha256Hash: query.extensions?.persistedQuery?.sha256Hash };
+      const key = queryKey(op, query.variables);
+      const now = Date.now();
+      for (const [k, { at }] of preloaded) if (now - at > PRELOAD_TTL) preloaded.delete(k);
+      const send = () => fetch.call(this, input, init);
+      const hit = preloaded.get(key);
+      if (hit) return hit.response.then((r) => (r.ok ? r.clone() : send()), send);
+      const response = send();
+      if (!wanted.delete(key)) return response;
+      // Callers each get a clone; the stored response stays unread so the page can have its own.
+      preloaded.set(key, { at: now, response });
+      return response.then((r) => r.clone());
+    };
+  }
+
+  function preload(path) {
+    const [, type, id] = path.split("/");
+    const op = PRELOADABLE[type];
+    const seen = seenQueries[op];
+    if (!seen?.sha256Hash || !id || location.pathname === path) return;
+    const variables = { ...seen.variables, uri: `spotify:${type}:${id}` };
+    const key = queryKey(op, variables);
+    if (preloaded.has(key) || wanted.has(key)) return;
+    wanted.add(key);
+    Spicetify.GraphQL.Request({ name: op, operation: "query", sha256Hash: seen.sha256Hash, value: null }, variables)
+      .catch(() => wanted.delete(key));
+  }
+
+  function watchHover() {
+    let pending = "";
+    let timer = 0;
+    document.addEventListener("pointerover", (e) => {
+      if (!root.classList.contains("duo-preload")) return;
+      const link = e.target.closest?.("a[href^='/artist/'], a[href^='/album/']");
+      const libraryRow = e.target.closest?.("[data-encore-id=listRow]")?.querySelector("[id^='listrow-title-spotify:artist:'], [id^='listrow-title-spotify:album:']");
+      const path = link?.getAttribute("href") || (libraryRow && "/" + libraryRow.id.split(":").slice(1).join("/"));
+      if (path === pending) return;
+      clearTimeout(timer);
+      pending = path || "";
+      if (path) timer = setTimeout(() => preload(path), 100);
+    });
   }
 
   // When the All chip is hidden, Home opens on Music and stays there.
@@ -533,6 +633,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     applyAppearance();
     watchPages();
     watchShuffle();
+    watchQueries();
+    watchHover();
     addTrafficLightBacking();
     watchMiniPlayer();
     connect();
