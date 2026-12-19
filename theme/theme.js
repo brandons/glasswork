@@ -1110,16 +1110,18 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // the panel's own strip while it is open, opposite Friend Activity.
   // Panel views' title bars fill in as their content scrolls, driven by a scroll timeline.
   function tagPanelBars() {
-    for (const aside of document.querySelectorAll(".Root__right-sidebar-expanded aside:not([data-duo-bars])")) {
-      const bar = [...aside.querySelectorAll("div")].find((e) => /scroll/.test(getComputedStyle(e).animationTimeline));
-      if (!bar) continue;
-      bar.setAttribute("data-duo-panel-bar", "");
-      aside.setAttribute("data-duo-bars", "");
-      const list = [...aside.querySelectorAll("*")].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY));
-      if (!list) continue;
-      const sync = () => bar.toggleAttribute("data-duo-scrolled", list.scrollTop > 2);
-      list.addEventListener("scroll", sync, { passive: true });
-      sync();
+    for (const aside of document.querySelectorAll(".Root__right-sidebar-expanded aside")) {
+      // Spotify replaces the bar as the view re-renders, so look again whenever it's gone.
+      if (!aside.querySelector("[data-duo-panel-bar]")) {
+        const bar = [...aside.querySelectorAll("div")].find((e) => /scroll/.test(getComputedStyle(e).animationTimeline));
+        bar?.setAttribute("data-duo-panel-bar", "");
+      }
+      if (!aside.hasAttribute("data-duo-bars")) {
+        aside.setAttribute("data-duo-bars", "");
+        aside.addEventListener("scroll", (e) => {
+          aside.querySelector("[data-duo-panel-bar]")?.toggleAttribute("data-duo-scrolled", e.target.scrollTop > 2);
+        }, { capture: true, passive: true });
+      }
     }
   }
 
