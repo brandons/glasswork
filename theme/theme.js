@@ -350,7 +350,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   const GROUPS = [
     { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "controls", "menus", "arrowcursor", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
-    { title: "Sidebar and Now Playing", items: ["account", "compactlibrary", "player", "nowplaying"] },
+    { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "nowplaying"] },
     { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
     { title: "Performance", items: ["preload", "instantart"] },
   ];
@@ -364,6 +364,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     toolbar: { label: "Toolbar", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     controls: { label: "Controls", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     account: { label: "Account button", options: [["toolbar", "Top bar"], ["sidebar", "Bottom of sidebar"]] },
+    libraryheader: { label: "Library header", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
     player: { label: "Player", options: [["spotify", "Spotify bar"], ["floating", "Floating"]] },
   };
   const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];

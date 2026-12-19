@@ -1062,3 +1062,349 @@ html.duo-toolbar-mac :is(.spicetify-sc-scroller, .spicetify-sc-contentArea) {
   mask: none !important;
 }
 
+/* Library header: Mac, after Finder's search: a title row, a scope bar of plain text toggles (the
+   selected one on a gray rounded background), then an always-visible search field with the sort pop-up
+   beside it. Every control is still Spotify's own, so filtering, sorting and search behave as before. */
+html.duo-libraryheader-mac {
+  --duo-scope-selected: rgba(0, 0, 0, 0.08);
+  --duo-scope-hover: rgba(0, 0, 0, 0.04);
+  --duo-field: rgba(118, 118, 128, 0.12);
+}
+html.duo-libraryheader-mac:not(.duo-light) {
+  --duo-scope-selected: rgba(255, 255, 255, 0.12);
+  --duo-scope-hover: rgba(255, 255, 255, 0.06);
+  --duo-field: rgba(118, 118, 128, 0.24);
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-header {
+  min-height: 0 !important;
+  padding: 12px 10px 6px 16px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent {
+  min-height: 0 !important;
+  height: 24px;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton button {
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton button > span:first-child {
+  display: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton h1 {
+  margin: 0 !important;
+  font-size: 0 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton h1::before {
+  content: "Library";
+  color: var(--text-base);
+  font-size: 13px;
+  font-weight: 700;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent :is(button[aria-label=Create], button[aria-label^="Expand"], button[aria-label^="Show"]) {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 0 !important;
+  min-block-size: 0 !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-subdued) !important;
+  transform: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent :is(button[aria-label=Create], button[aria-label^="Expand"], button[aria-label^="Show"]) svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent :is(button[aria-label=Create], button[aria-label^="Expand"], button[aria-label^="Show"]):hover {
+  background: var(--duo-scope-selected) !important;
+  color: var(--text-base) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent > div:last-child {
+  gap: 2px !important;
+}
+
+/* Scope bar. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-header + div {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 10px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-header + div .search-searchCategory-contentArea {
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-header + div .search-searchCategory-contentArea > :not(.search-searchCategory-categoryGrid) {
+  display: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-header + div :is(.search-searchCategory-categoryGrid, .search-searchCategory-categoryGrid > div) {
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] {
+  flex-wrap: wrap !important;
+  gap: 2px !important;
+  height: auto !important;
+  padding: 0 !important;
+  transform: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] > * {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] [data-encore-id=chip] {
+  height: 24px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] [data-encore-id=chip] > span {
+  height: 24px !important;
+  min-height: 0 !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-base) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] [data-encore-id=chip]:not([aria-checked=true]):hover > span {
+  background: var(--duo-scope-hover) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] [data-encore-id=chip][aria-checked=true] > span {
+  background: var(--duo-scope-selected) !important;
+  font-weight: 500 !important;
+}
+
+/* Search field and sort pop-up on one row. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-rootListHeader {
+  padding: 0 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-rootListHeader > div {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  min-height: 0 !important;
+  height: 40px;
+  padding: 0 10px 0 10px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-filterInputContainer {
+  position: relative;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 26px !important;
+  border-radius: 999px;
+  background: var(--duo-field);
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-filterInput {
+  width: 100% !important;
+  height: 26px !important;
+  padding: 0 10px 0 28px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-base) !important;
+  font-size: 13px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-filterInput::placeholder {
+  color: var(--text-subdued);
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-filterInput:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, AccentColor 45%, transparent) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-overlay {
+  position: absolute !important;
+  inset: 0 auto 0 9px !important;
+  width: 14px !important;
+  height: 26px !important;
+  display: flex !important;
+  align-items: center;
+  pointer-events: none;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-overlay :is(span, svg) {
+  width: 14px !important;
+  height: 14px !important;
+  color: var(--text-subdued) !important;
+  fill: currentColor;
+}
+/* Collapsed, Spotify's expand button covers the field and shows the placeholder; a click expands and focuses. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-expandButton {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 26px !important;
+  justify-content: flex-start !important;
+  padding: 0 0 0 28px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-expandButton svg {
+  display: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-expandButton::after {
+  content: "Search Library";
+  color: var(--text-subdued);
+  font-size: 13px;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) button[aria-controls=sort-and-view-picker] {
+  flex: none;
+  height: 24px !important;
+  min-height: 0 !important;
+  padding: 0 20px 0 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) button[aria-controls=sort-and-view-picker] svg {
+  display: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) button[aria-controls=sort-and-view-picker] * {
+  padding: 0 !important;
+  margin: 0 !important;
+  color: var(--text-base) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) button[aria-controls=sort-and-view-picker]::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  background: var(--text-subdued);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6.2 8 3.4l3 2.8M5 9.8l3 2.8 3-2.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) button[aria-controls=sort-and-view-picker]:hover {
+  background: var(--duo-scope-hover) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-header + div {
+  margin: 0 !important;
+  padding: 0 8px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-overlay {
+  opacity: 1 !important;
+  z-index: 1;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-searchIconContainer {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-overlay {
+  inset: 0 !important;
+  width: auto !important;
+  justify-content: space-between;
+  padding: 0 5px 0 9px;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-overlay button[aria-label^="Clear"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  color: var(--text-subdued) !important;
+  pointer-events: auto;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-overlay button[aria-label^="Clear"] svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+/* Selected scope keeps ordinary text color; Spotify's inverted set would make it white. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar [aria-label="Filter options"] [data-encore-id=chip] > span {
+  color: rgba(0, 0, 0, 0.85) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed):not(.duo-light) .Root__nav-bar [aria-label="Filter options"] [data-encore-id=chip] > span {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+/* "Clear filters" becomes a small borderless x at the start of the scope bar. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar .e-101111-chip-clear {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--text-subdued) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar .e-101111-chip-clear:hover {
+  background: var(--duo-scope-hover) !important;
+  color: var(--text-base) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .Root__nav-bar .e-101111-chip-clear svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .x-filterBox-searchIconContainer {
+  flex: none !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  position: static !important;
+  transform: none !important;
+}
+
+/* Sidebar toggle: Spotify reveals its collapse icon on hover by sliding the title over, which shifts
+   "Library". Here the icon is always shown, as a third glyph button beside Create and Expand, and the
+   title stays put. Only the icon collapses the sidebar; the title is just a label. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent {
+  position: relative;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton button,
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .YourLibraryX:hover .main-yourLibraryX-collapseButton button {
+  transform: none !important;
+  transition: none !important;
+  pointer-events: none;
+  cursor: default;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton button > span:first-child {
+  display: flex !important;
+  position: absolute;
+  top: 0;
+  right: 52px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 !important;
+  border-radius: 6px;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  pointer-events: auto;
+  color: var(--text-subdued) !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton button > span:first-child svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-collapseButton button > span:first-child:hover {
+  background: var(--duo-scope-selected);
+  color: var(--text-base) !important;
+}
+/* A wide sidebar turns Create into "+ Create"; keep it a glyph like its neighbor. */
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent button[aria-label=Create] > span {
+  display: none !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent button[aria-label=Create] {
+  justify-content: center !important;
+  gap: 0 !important;
+}
+html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) :is(.main-yourLibraryX-collapseButton, .main-yourLibraryX-collapseButton div, .main-yourLibraryX-collapseButton button) {
+  position: static !important;
+}
