@@ -949,7 +949,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       row.className = "duo-scope-menu-item";
       row.setAttribute("role", "menuitemradio");
       row.setAttribute("aria-checked", String(selected === value));
-      row.innerHTML = `<span class="duo-scope-menu-check">${selected === value ? "✓" : ""}</span>${value ? scopeIcon(value) : '<span class="duo-scope-menu-icon"></span>'}<span>${label}</span>`;
+      row.innerHTML = `<span class="duo-scope-menu-check">${selected === value ? "✓" : ""}</span><span>${label}</span>`;
       row.addEventListener("click", () => { closeScopeMenu(); selectScope(value); });
       return row;
     };
@@ -970,7 +970,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         row.className = "duo-scope-menu-item";
         row.setAttribute("role", "menuitemradio");
         row.setAttribute("aria-checked", String(current === label));
-        row.innerHTML = `<span class="duo-scope-menu-check">${current === label ? "✓" : ""}</span><span class="duo-scope-menu-icon"></span><span>${label}</span>`;
+        row.innerHTML = `<span class="duo-scope-menu-check">${current === label ? "✓" : ""}</span><span>${label}</span>`;
         row.addEventListener("click", () => { closeScopeMenu(); selectSort(sort, label); });
         return row;
       }));
@@ -982,7 +982,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       const row = document.createElement("button");
       row.className = "duo-scope-menu-item";
       row.setAttribute("role", "menuitem");
-      row.innerHTML = `<span class="duo-scope-menu-check"></span><span class="duo-scope-menu-icon"></span><span>Hide Library</span>${loadFilters().macshortcuts ? '<span class="duo-scope-menu-shortcut">⌃⌘S</span>' : ""}`;
+      row.innerHTML = `<span class="duo-scope-menu-check"></span><span>Hide Library</span>${loadFilters().macshortcuts ? '<span class="duo-scope-menu-shortcut">⌃⌘S</span>' : ""}`;
       row.addEventListener("click", () => { closeScopeMenu(); hide.click(); });
       menu.append(line, row);
     }
