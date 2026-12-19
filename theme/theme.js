@@ -570,8 +570,46 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const first = bar.querySelector(".main-topBar-topbarContent")?.firstElementChild;
     const titled = !!first && getComputedStyle(first).visibility === "visible";
     if (bar.hasAttribute("data-duo-titled") !== titled) bar.toggleAttribute("data-duo-titled", titled);
+    syncGlassBackdrop();
   }
 
+  // Glass stays clear over dark content and turns denser over bright content (as Apple's does), so
+  // white glyphs keep reading: sample what the page paints under the toolbar.
+  function syncGlassBackdrop() {
+    const view = document.querySelector(".Root__main-view");
+    if (!view || !root.classList.contains("duo-toolbar-mac")) return;
+    const r = view.getBoundingClientRect();
+    let bright = false;
+    for (const x of [r.left + r.width * 0.3, r.left + r.width * 0.6]) {
+      for (const el of document.elementsFromPoint(x, 32)) {
+        if (el.closest(".Root__globalNav, .Root__right-sidebar, .Root__nav-bar")) continue;
+        const style = getComputedStyle(el);
+        let opacity = 1;
+        for (let p = el; p && p !== root; p = p.parentElement) opacity *= +getComputedStyle(p).opacity;
+        if (opacity < 0.5) continue;
+        if (/url\((?!"?data:image\/svg)/.test(style.backgroundImage)) { bright = true; break; }
+        const m = style.backgroundColor.match(/[\d.]+/g);
+        if (!m || (m[3] !== undefined && +m[3] < 0.5)) continue;
+        const [red, green, blue] = m.map(Number);
+        // Spotify darkens page colors with a black gradient drawn over them (Home, playlist headers).
+        const shade = style.backgroundImage.match(/gradient\([^,]*?rgba\(0, 0, 0, ([\d.]+)\)/);
+        const visible = shade ? 1 - Number(shade[1]) : 1;
+        if ((0.2126 * red + 0.7152 * green + 0.0722 * blue) * visible > 140) bright = true;
+        break;
+      }
+      if (bright) break;
+    }
+    if (root.classList.contains("duo-glass-bright") !== bright) root.classList.toggle("duo-glass-bright", bright);
+  }
+  // Toolbar buttons show no tooltips, as in Mac toolbars, whose buttons are icons people already know.
+  addEventListener("pointerover", (e) => {
+    const over = !!e.target.closest?.(".Root__globalNav, .duo-panel-button, .main-yourLibraryX-header, .duo-library-filter");
+    if (root.classList.contains("duo-toolbar-tips-off") !== over) root.classList.toggle("duo-toolbar-tips-off", over);
+  }, { capture: true, passive: true });
+  let glassFrame = 0;
+  addEventListener("scroll", () => {
+    if (!glassFrame) glassFrame = requestAnimationFrame(() => { glassFrame = 0; syncGlassBackdrop(); });
+  }, { capture: true, passive: true });
 
   const STORE = "duo:home-filters";
   const DJ = "37i9dQZF1EYkqdzj48dyYq";

@@ -2440,6 +2440,15 @@ html.duo-toolbar-mac.duo-layout-panes:not(.duo-light) .Root__globalNav [data-tes
   --duo-panel-edge: rgba(255, 255, 255, 0.09);
 }
 
+html.duo-toolbar-mac.duo-glass-bright:not(.duo-light) .Root__globalNav {
+  --duo-glass: rgba(255, 255, 255, 0.16);
+  --duo-glass-filter: blur(8px) brightness(0.5) saturate(1.4);
+}
+
+html.duo-toolbar-mac.duo-toolbar-tips-off [data-tippy-root]:has(.main-contextMenu-tippy) {
+  display: none !important;
+}
+
 /* Strip actions: filter and New Playlist share one glass capsule, split by a hairline, like the
    toolbar's back and forward; the search field below gets the sidebar's full width. */
 html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent > div:has(> button[aria-label=Create]) {
@@ -2532,3 +2541,22 @@ html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-pane
   overscroll-behavior-y: none !important;
 }
 
+/* The sidebar material is drawn on a layer behind each sidebar's contents rather than on the sidebar
+   itself: an element with a backdrop filter becomes the only backdrop its children can see, so glass
+   controls inside would blur just the flat sidebar tint and come out gray instead of matching the
+   toolbar's glass over the page. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.Root__nav-bar, .Root__right-sidebar) {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.Root__nav-bar, .Root__right-sidebar)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--duo-panel-material);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  pointer-events: none;
+}
