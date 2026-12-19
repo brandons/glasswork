@@ -358,6 +358,8 @@ html.duo-layout-panes :is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar
 html.duo-layout-panes .Root__right-sidebar-overlayWrapper,
 html.duo-layout-panes .Root__right-sidebar-overlayWrapper > *,
 html.duo-layout-panes .main-nowPlayingView-container,
+/* The song's Canvas video, which fills the top of the Now Playing pane. */
+html.duo-layout-panes .Root__right-sidebar :is(:has(> * > * > video), video),
 html.duo-layout-panes .main-yourLibraryX-library {
   border-radius: 0 !important;
 }
@@ -864,7 +866,9 @@ html.duo-player-floating .Root__now-playing-bar {
   align-self: end;
   height: 56px !important;
   min-height: 0 !important;
-  margin: 0 20px 14px !important;
+  justify-self: center;
+  width: min(calc(100% - 40px), 860px);
+  margin: 0 0 14px !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 999px !important;
@@ -881,14 +885,58 @@ html.duo-player-floating:not(.duo-light) {
   --duo-player-glass: rgba(40, 40, 40, 0.72);
   --duo-player-edge: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.4);
 }
+/* Spotify fixes this wrapper at the viewport's height and lets pages overflow it, so it has to grow
+   with the page for its padding to clear the capsule at the very end. */
 html.duo-player-floating .Root__main-view .main-view-container__scroll-node-child {
-  padding-bottom: 72px;
+  height: auto !important;
+  padding-bottom: 88px;
+}
+/* Lyric Share (Marketplace) pins its button 28px from the window bottom, on top of the capsule. */
+html.duo-player-floating .ls-btn-float {
+  bottom: 84px !important;
+  padding: 0 14px;
+  height: 32px;
+  gap: 6px;
+  background: var(--duo-player-glass);
+  box-shadow: var(--duo-player-edge);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  color: var(--text-base, #fff);
+  font: 600 13px var(--encore-body-font-stack, inherit);
+}
+html.duo-player-floating .ls-btn-float:hover {
+  transform: none;
 }
 html.duo-player-floating .main-nowPlayingBar-container {
   height: 56px !important;
   min-height: 0 !important;
   padding: 0 !important;
+  min-width: 0 !important;
   background: transparent !important;
+  container: duo-player / inline-size;
+}
+/* A narrow capsule sheds controls the way Apple Music's does, song title last. */
+@container duo-player (max-width: 760px) {
+  html.duo-player-floating .main-nowPlayingWidget-nowPlaying button:not([aria-label="Now playing view"]),
+  html.duo-player-floating .main-nowPlayingBar-volumeBar .volume-bar__slider-container {
+    display: none !important;
+  }
+  html.duo-player-floating .main-nowPlayingBar-volumeBar {
+    width: auto !important;
+  }
+}
+@container duo-player (max-width: 600px) {
+  html.duo-player-floating .player-controls__buttons > :first-child > button:first-child,
+  html.duo-player-floating [data-testid=control-button-repeat],
+  html.duo-player-floating .main-nowPlayingBar-extraControls > :is(.main-genericButton-button, [data-testid=control-button-npv]),
+  html.duo-player-floating .main-nowPlayingBar-extraControls [aria-label="Connect to a device"] {
+    display: none !important;
+  }
+}
+@container duo-player (max-width: 500px) {
+  html.duo-player-floating .main-nowPlayingBar-right {
+    display: none !important;
+  }
 }
 html.duo-player-floating .main-nowPlayingBar-nowPlayingBar {
   display: grid !important;
@@ -1443,3 +1491,10 @@ html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .ma
 html.duo-libraryheader-mac.duo-libraryheader-mac:not(.duo-sidebar-collapsed) :is(.main-yourLibraryX-collapseButton, .main-yourLibraryX-collapseButton div, .main-yourLibraryX-collapseButton button) {
   position: static !important;
 }
+
+/* Home's big preview cards print their subtitle in Spotify's subdued gray straight over the artwork;
+   translucent white reads on light and dark photos alike, as over photos in macOS. */
+.main-home-content [data-encore-id=box][style*="--background-color"] {
+  --text-subdued: rgba(255, 255, 255, 0.78) !important;
+}
+

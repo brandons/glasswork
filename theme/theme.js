@@ -14,6 +14,10 @@
     "[style*='background-image: linear-gradient'][style*='url(']",
     // Release cards in Home's Following feed, tinted with the artwork's color.
     ".main-home-content > section [style*='--background-color']",
+    // Home's big preview cards (artwork or video behind the text).
+    ".main-home-content [data-encore-id=box][style*='--background-color']",
+    // Search's Browse cards, filled with a dark genre color inline.
+    ".main-gridContainer-gridContainer a > [style^='background-color']",
   ];
 
   // Spotify ships a complete light palette (.encore-light-theme) that it never uses on desktop.
@@ -93,7 +97,9 @@
     // "Inverted" pieces (selected chips, tooltips) are white in dark mode, so they go dark in light mode.
     css += `html.${LIGHT_CLASS}.${LIGHT_CLASS} .encore-inverted-light-set.encore-inverted-light-set{${darkTokens}color:var(--text-base)}\n`;
     const selector = KEEP_DARK.flatMap((s) => s.split(",")).map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
-    css += `${selector}{${darkTokens}color:var(--text-base)}\n`;
+    // Duo's own control colors (user.css, html.duo-controls-mac) need their dark values there too.
+    const darkControls = "--duo-fill:rgba(255,255,255,.12);--duo-fill-hover:rgba(255,255,255,.18);--duo-label:rgba(255,255,255,.88);--duo-secondary-label:rgba(255,255,255,.55);";
+    css += `${selector}{${darkTokens}${darkControls}color:var(--text-base)}\n`;
     return css;
   }
 
