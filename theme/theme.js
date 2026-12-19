@@ -21,13 +21,16 @@
   // replace_colors turned their hex values into --spice-* vars, which Duo flips in light mode, so
   // resolve them to the dark-mode literals first.
   function buildLightTokens() {
+    // The macOS accent setting overrides --spice-button*; read Spotify's own values, not the override.
     const wasLight = root.classList.contains(LIGHT_CLASS);
-    root.classList.remove(LIGHT_CLASS);
+    const wasAccent = root.classList.contains("duo-accent-macos");
+    root.classList.remove(LIGHT_CLASS, "duo-accent-macos");
     // getComputedStyle is live: copy the dark values out before light mode comes back on.
     const cs = getComputedStyle(root);
     const dark = {};
     for (const name of [...cs].filter((n) => n.startsWith("--spice-"))) dark[name] = cs.getPropertyValue(name).trim();
     root.classList.toggle(LIGHT_CLASS, wasLight);
+    root.classList.toggle("duo-accent-macos", wasAccent);
     const spice = (name) => dark[`--spice-${name}`] ?? "";
     const resolve = (text) =>
       text
@@ -54,7 +57,8 @@
         }
         const light = lightFade(rule) + lightShadow(rule) + lightTint(rule) + lightPlaceholder(rule) + lightGrayText(rule);
         if (light) { css += light; continue; }
-        if (!rule.selectorText.includes(".encore-light-theme")) continue;
+        // Duo's own rules (html.duo-*) are already written for both modes.
+        if (!rule.selectorText.includes(".encore-light-theme") || rule.selectorText.includes(".duo-")) continue;
         const selector = rule.selectorText
           .split(",")
           .filter((s) => s.includes(".encore-light-theme"))
@@ -301,16 +305,35 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "promotions", label: "Hide promotions", detail: "Removes announcements and banners like Meet DJ from Home." },
     { key: "studio", label: "Hide Spotify Studio", detail: "Removes the Studio button from the top bar." },
     { key: "social", label: "Hide Jam and friend activity", detail: "Removes the Listening activity button and Jam invitations." },
+    { key: "arrowcursor", label: "Arrow cursor", detail: "Buttons and rows keep the arrow pointer, like other Mac apps.", className: "duo-arrow-cursor" },
+    { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "duo-compact-headers" },
+    { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
     { key: "nowplaying", label: "Simplify Now Playing", detail: "Shows only the song and the queue in the Now Playing sidebar." },
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
   ];
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
-    { title: "Appearance", items: ["appearance"] },
+    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "menus", "arrowcursor", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
-    { title: "Sidebar and Now Playing", items: ["nowplaying"] },
+    { title: "Sidebar and Now Playing", items: ["compactlibrary", "nowplaying"] },
     { title: "Playback and social", items: ["smartshuffle", "social", "studio"] },
   ];
+
+  // Two-way looks, stored as duo:<key> and applied as html.duo-<key>-<value> for anything but the first option.
+  const LOOKS = {
+    font: { label: "Font", options: [["spotify", "Spotify"], ["system", "System (SF Pro)"]] },
+    layout: { label: "Layout", options: [["cards", "Cards"], ["panes", "Panes"]] },
+    accent: { label: "Accent color", options: [["spotify", "Spotify green"], ["macos", "macOS"]] },
+    menus: { label: "Menus and tooltips", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
+    toolbar: { label: "Toolbar", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
+  };
+  const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
+  function applyLooks() {
+    for (const [key, { options }] of Object.entries(LOOKS)) {
+      for (const [value] of options.slice(1)) root.classList.toggle(`duo-${key}-${value}`, look(key) === value);
+    }
+    syncSearchPlaceholder();
+  }
 
   const STORE = "duo:home-filters";
   const DJ = "37i9dQZF1EYkqdzj48dyYq";
@@ -318,7 +341,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
 
   function applyFilters() {
     const on = loadFilters();
-    for (const { key } of FILTERS) root.classList.toggle(`duo-hide-${key}`, !!on[key]);
+    for (const { key, className } of FILTERS) root.classList.toggle(className || `duo-hide-${key}`, !!on[key]);
   }
 
   // Shelves carry no type, so classify each by where its cards link.
@@ -355,6 +378,15 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       while (section.parentElement && section.parentElement !== view && section.parentElement.childElementCount < 3) section = section.parentElement;
       section.dataset.duoNp = heading.textContent.trim() === "Next in queue" ? "queue" : "extra";
     }
+  }
+
+  // Mac search fields say "Search"; Spotify's own text comes back when the Mac toolbar is off.
+  function syncSearchPlaceholder() {
+    const input = document.querySelector(".main-globalNav-searchInputSection input");
+    if (!input) return;
+    input.dataset.duoPlaceholder ??= input.placeholder;
+    const text = look("toolbar") === "mac" ? "Search" : input.dataset.duoPlaceholder;
+    if (input.placeholder !== text) input.placeholder = text;
   }
 
   function tagSocial() {
@@ -416,6 +448,9 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         set: (value) => { localStorage.setItem(APPEARANCE, value); applyAppearance(); },
       },
     };
+    for (const [key, { label, options }] of Object.entries(LOOKS)) {
+      pickers[key] = { label, options, value: () => look(key), set: (value) => { localStorage.setItem(`duo:${key}`, value); applyLooks(); } };
+    }
     const pickerRow = (key) => {
       if (!selectRow) return null;
       const picker = pickers[key];
@@ -473,7 +508,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 
@@ -493,6 +528,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (!document.head || !document.body || !installTokens()) return setTimeout(start, 100);
     watchStylesheets();
     applyFilters();
+    applyLooks();
     applyAppearance();
     watchPages();
     watchShuffle();
