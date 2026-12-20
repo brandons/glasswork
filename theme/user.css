@@ -2902,3 +2902,15 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container
   display: contents !important;
 }
 
+/* Below the header, the page's own background reaches under both sidebars too. Spotify paints the header
+   color on a layer behind the whole page and covers it from the header down, but only between the page's
+   edges, so the sidebars would otherwise blur the header color all the way down. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes [data-testid=artist-page] > div > div:nth-child(2) {
+  box-shadow: calc(-1 * var(--duo-page-inset, 0px)) 0 0 0 var(--background-base),
+    var(--duo-panel-width, 0px) 0 0 0 var(--background-base);
+}
+/* The wash behind a playlist's or album's play button row runs under the library like the header above it. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.playlist-playlist-playlistContent > div:first-child, [data-testid=album-page] > div)[style*="--background-base"] {
+  margin-left: calc(-1 * var(--duo-page-inset, 0px));
+  width: calc(100% + var(--duo-page-inset, 0px) + var(--duo-panel-width, 0px)) !important;
+}
