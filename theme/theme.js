@@ -350,6 +350,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "duo-compact-headers" },
     { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
     { key: "expandlyrics", label: "Expand lyrics in Now Playing", detail: "Opens the whole Lyrics card in the Now Playing sidebar for each song, instead of a short preview.", className: "duo-expand-lyrics" },
+    { key: "remotedevice", label: "Show remote playback on the devices button", detail: "When music plays on another device, the devices button turns the accent color instead of Spotify showing a blue banner under the player.", className: "duo-remote-button" },
     { key: "nowplaying", label: "Simplify Now Playing", detail: "Shows only the song and the queue in the Now Playing sidebar." },
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
     { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "duo-preload" },
@@ -361,7 +362,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { title: "", items: ["preset"] },
     { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "edgefades", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
-    { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "expandlyrics", "nowplaying"] },
+    { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "remotedevice", "expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
     { title: "Performance", items: ["preload", "instantart"] },
   ];
@@ -397,7 +398,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       label: "Mac (recommended)",
       detail: "Looks and behaves like a Mac app (toolbar, panes, floating player, system font and accent color), with all of Spotify's content left in place.",
       looks: allLooks(1),
-      filters: switches("arrowcursor", "macshortcuts", "edgefades", "expandlyrics", "promotions", "studio", "preload", "instantart"),
+      filters: switches("arrowcursor", "macshortcuts", "edgefades", "expandlyrics", "remotedevice", "promotions", "studio", "preload", "instantart"),
     },
     {
       key: "refined",
@@ -606,6 +607,25 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const over = !!e.target.closest?.(".Root__globalNav, .duo-panel-button, .main-yourLibraryX-header, .duo-library-filter");
     if (root.classList.contains("duo-toolbar-tips-off") !== over) root.classList.toggle("duo-toolbar-tips-off", over);
   }, { capture: true, passive: true });
+  // With remote playback on the devices button, its tooltip names the device instead of "Connect to a device".
+  // Spotify fills the tooltip after inserting it, so the label is renamed whenever its contents change.
+  function nameRemoteDevice(tip) {
+    const device = Spicetify.Platform?.ConnectAPI?.state?.activeDevice;
+    const label = tip.querySelector("[role=tooltip]");
+    if (!label || !device || device.isLocal) return;
+    const text = `Playing on ${device.name}`;
+    if (label.textContent !== text) label.textContent = text;
+  }
+  new MutationObserver((mutations) => {
+    if (!root.classList.contains("duo-remote-button")) return;
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (!node._tippy?.reference?.matches("[aria-describedby~=connect-message-nudge]")) continue;
+        nameRemoteDevice(node);
+        new MutationObserver(() => nameRemoteDevice(node)).observe(node, { childList: true, subtree: true, characterData: true });
+      }
+    }
+  }).observe(document.body, { childList: true });
   let glassFrame = 0;
   addEventListener("scroll", () => {
     if (!glassFrame) glassFrame = requestAnimationFrame(() => { glassFrame = 0; syncGlassBackdrop(); });

@@ -2730,3 +2730,13 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.Root__nav-bar, 
   backdrop-filter: blur(24px) saturate(1.8);
   pointer-events: none;
 }
+
+/* Remote playback: the devices button carries the state, as AirPlay does in Music, instead of Spotify's banner. */
+html.duo-remote-button .main-nowPlayingBar-container > :not(.main-nowPlayingBar-nowPlayingBar) {
+  display: none;
+}
+html.duo-remote-button .main-nowPlayingBar-container:has(> :not(.main-nowPlayingBar-nowPlayingBar)) button[aria-describedby~="connect-message-nudge"] {
+  color: var(--essential-bright-accent);
+  --text-subdued: var(--essential-bright-accent);
+}
+
