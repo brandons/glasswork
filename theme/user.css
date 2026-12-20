@@ -117,7 +117,7 @@ html.duo-light .encore-over-media-set {
   --background-tinted-highlight: rgba(0, 0, 0, 0.1) !important;
   --background-tinted-press: rgba(0, 0, 0, 0.14) !important;
 }
-html.duo-light [data-testid=artist-page] [data-testid=entity-header] .encore-over-media-set,
+html.duo-light [data-testid=artist-page] [data-testid=entity-header]:not(.main-entityHeader-containerNormal) .encore-over-media-set,
 html.duo-light .main-view-container:has([data-testid=background-image]) [data-testid=entity-header] .encore-over-media-set {
   --text-base: #ffffff !important;
   --essential-base: #ffffff !important;
@@ -128,7 +128,7 @@ html.duo-light .main-view-container:has([data-testid=background-image]) [data-te
   --background-tinted-press: rgba(255, 255, 255, 0.2) !important;
 }
 html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-metaData,
-html.duo-light [data-testid=artist-page] .main-entityHeader-metaData {
+html.duo-light [data-testid=artist-page] [data-testid=entity-header]:not(.main-entityHeader-containerNormal) .main-entityHeader-metaData {
   --text-subdued: rgba(255, 255, 255, 0.7) !important;
 }
 
@@ -144,7 +144,7 @@ html.duo-light * {
 
 /* Text on photo headers stays white all the way down; Spotify sets inline subdued colors there. */
 html.duo-light .main-view-container:has([data-testid=background-image]) [data-testid=entity-header] *,
-html.duo-light [data-testid=artist-page] [data-testid=entity-header] * {
+html.duo-light [data-testid=artist-page] [data-testid=entity-header]:not(.main-entityHeader-containerNormal) * {
   --text-base: #ffffff !important;
   --text-subdued: rgba(255, 255, 255, 0.7) !important;
 }

@@ -8,7 +8,8 @@
   // Text printed directly on photos stays white, as it does over photos in macOS.
   const KEEP_DARK = [
     ".main-nowPlayingView-container [style*=background-image]",
-    "[data-testid=artist-page] [data-testid=entity-header]",
+    // Artists without a banner photo get Spotify's plain tinted header (containerNormal) instead.
+    "[data-testid=artist-page] [data-testid=entity-header]:not(.main-entityHeader-containerNormal)",
     ".main-view-container:has([data-testid=background-image]) [data-testid=entity-header]",
     // Photos with a dark scrim set inline, like the artist About card.
     "[style*='background-image: linear-gradient'][style*='url(']",
