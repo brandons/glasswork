@@ -14,9 +14,7 @@ store; you install it from this repository.
   Open it and sign in once before installing.
 - [Spicetify](https://spicetify.app). The installer offers to install it for you (with Homebrew if you
   have it, otherwise with Spicetify's own installer).
-- Optional extras need Apple's developer tools:
-  - Duo Appearance needs the Xcode Command Line Tools (`xcode-select --install`).
-  - The app icon needs Xcode 26 or later.
+- Duo Appearance, the optional helper, needs the Xcode Command Line Tools (`xcode-select --install`).
 
 ## Install
 

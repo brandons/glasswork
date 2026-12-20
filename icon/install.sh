@@ -14,11 +14,7 @@ if [[ "${1:-}" == "restore" ]]; then
   rm -rf "$backup"
 else
   [[ -f "$backup/Assets.car" ]] || { mkdir -p "$backup"; cp -p "$res/Assets.car" "$res/AppIcon.icns" "$backup/"; }
-  out=$(mktemp -d)
-  xcrun actool "$here/AppIcon.icon" --compile "$out" --platform macosx --minimum-deployment-target 11.0 \
-    --app-icon AppIcon --output-partial-info-plist "$out/partial.plist" >/dev/null
-  cp "$out/Assets.car" "$out/AppIcon.icns" "$res/"
-  rm -rf "$out"
+  cp "$here/compiled/Assets.car" "$here/compiled/AppIcon.icns" "$res/"
 fi
 touch /Applications/Spotify.app
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Spotify.app
