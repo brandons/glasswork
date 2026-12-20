@@ -158,8 +158,13 @@ html.duo-light .main-view-container:has([data-testid=background-image]) .main-en
 html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText * {
   color: rgba(255, 255, 255, 0.7) !important;
 }
-html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText :is(h1, h1 *, a, [class*=bold], [class*=bold] *) {
+html.duo-light .main-view-container:has([data-testid=background-image]) .main-entityHeader-headerText :is(h1, h1 *, .main-entityHeader-title, .main-entityHeader-title *, a, [class*=bold], [class*=bold] *) {
   color: #ffffff !important;
+}
+/* Photo headers keep Spotify's dark scrim in light mode too: the light conversion would turn it white,
+   bleaching the photo and the white name on it. */
+html.duo-light [data-testid=background-image] ~ * {
+  background-image: linear-gradient(#0000 0%, #0009 100%), var(--background-noise) !important;
 }
 
 /* Artwork-tinted playlist headers: one pale wash from the header through the action bar, black text. */
