@@ -2914,3 +2914,39 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-account-sid
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-account-sidebar) .Root__right-sidebar :is([data-duo-panel-bar], .main-nowPlayingView-headerContainer) {
   padding-right: 58px !important;
 }
+
+/* Card play buttons, as in Music: a small dark glass circle with a white glyph in the artwork's bottom-left
+   corner, fading in on hover without Spotify's slide-up. Home's shortcut tiles use the same circle. */
+html.duo-controls-mac .main-card-PlayButtonContainer {
+  left: 8px !important;
+  right: auto !important;
+  bottom: 8px !important;
+  transform: none !important;
+  transition: opacity 0.15s ease !important;
+}
+html.duo-controls-mac .main-card-PlayButtonContainer button[data-encore-id=buttonPrimary] {
+  transform: none !important;
+}
+html.duo-controls-mac :is(.main-card-PlayButtonContainer, .view-homeShortcutsGrid-PlayButtonContainer) button[data-encore-id=buttonPrimary] > span {
+  width: 32px !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-block-size: 0 !important;
+  inline-size: 32px !important;
+  block-size: 32px !important;
+  padding: 0 !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+  transform: none !important;
+}
+html.duo-controls-mac :is(.main-card-PlayButtonContainer, .view-homeShortcutsGrid-PlayButtonContainer) button[data-encore-id=buttonPrimary]:hover > span {
+  background: rgba(0, 0, 0, 0.58) !important;
+}
+html.duo-controls-mac :is(.main-card-PlayButtonContainer, .view-homeShortcutsGrid-PlayButtonContainer) button[data-encore-id=buttonPrimary] svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
