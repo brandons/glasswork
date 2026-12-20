@@ -1972,10 +1972,12 @@ html.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection input::
 html.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection :is(svg, .main-globalNav-searchIcon) {
   color: var(--duo-glass-glyph) !important;
 }
-html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__top-container:has(.Root__right-sidebar-expanded) .main-actionButtons > .duo-panel-button {
+/* The button rides the panel's leading edge while it's open and rests at the toolbar's end when it's
+   closed; both follow the animated panel width, so it travels with the panel instead of jumping. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-actionButtons > .duo-panel-button {
   position: absolute;
   top: 14px;
-  left: calc(100% - var(--duo-panel-width, 0px) + 14px);
+  left: calc(100% - max(var(--duo-panel-width, 0px) - 14px, 50px));
   margin: 0;
 }
 html.duo-toolbar-mac.duo-searchfield-right:not(.duo-layout-panes) .Root__top-container:has(.Root__right-sidebar-expanded) .main-actionButtons > .duo-panel-button {
@@ -2015,7 +2017,7 @@ html.duo-panel-entering .Root__right-sidebar {
   z-index: 4;
   overflow: hidden;
   pointer-events: none;
-  animation: duo-panel-out 240ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: duo-panel-out 280ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 .duo-panel-ghost > * {
   height: 100%;
@@ -2834,5 +2836,13 @@ html.duo-toolbar-mac .main-globalNav-historyButtons button > span {
 }
 html.duo-toolbar-mac .Root__globalNav .main-globalNav-historyButtons > button:hover:not([disabled]) {
   background: transparent !important;
+}
+
+/* Floating player with panes: Spotify resizes its grid columns at once when the panel opens or closes, so
+   the capsule spans the main and panel columns and holds back the animated panel width instead. */
+html.duo-player-floating.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__now-playing-bar {
+  grid-area: now-playing-bar / main-view / now-playing-bar / right-sidebar !important;
+  width: min(calc(100% - 40px - var(--duo-panel-width, 0px)), 860px);
+  margin-right: var(--duo-panel-width, 0px) !important;
 }
 
