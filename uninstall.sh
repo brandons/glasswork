@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Removes Duo and returns Spotify to stock: the helper, the icon, the theme, and Spicetify's changes.
+# Removes Glasswork and returns Spotify to stock: the helper, the icon, the theme, and Spicetify's changes.
 # Spicetify itself stays installed; remove it with `brew uninstall spicetify-cli` or `rm -rf ~/.spicetify`.
 set -euo pipefail
 here=${0:A:h}
 spotify=/Applications/Spotify.app
-support="$HOME/Library/Application Support/Duo"
+support="$HOME/Library/Application Support/Glasswork"
 path=("$HOME/.spicetify" /opt/homebrew/bin /usr/local/bin $path)
 
 "$here/helper/install.sh" uninstall
@@ -22,13 +22,13 @@ rm -rf "$support/original-binary"
 
 if command -v spicetify >/dev/null; then
   spicetify restore || true
-  [[ $(spicetify config current_theme 2>/dev/null) == Duo ]] && spicetify config current_theme "" >/dev/null
+  [[ $(spicetify config current_theme 2>/dev/null) == Glasswork ]] && spicetify config current_theme "" >/dev/null
 fi
 themes="$HOME/.config/spicetify/Themes"
-[[ -L "$themes/Duo" ]] && rm "$themes/Duo"
+[[ -L "$themes/Glasswork" ]] && rm "$themes/Glasswork"
 
 # An install from a release lives in Application Support; a clone of the repository is left alone.
 [[ $here == "$support/app" ]] && rm -rf "$here"
 
-echo "Duo is removed. Spotify is back to its own look."
+echo "Glasswork is removed. Spotify is back to its own look."
 echo "For a copy of Spotify with Apple's original signature, reinstall it from https://www.spotify.com/download"

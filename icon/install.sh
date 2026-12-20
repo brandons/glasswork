@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Replaces Spotify's app icon with Duo's (light and dark variants).
+# Replaces Spotify's app icon with Glasswork's (light and dark variants).
 # Usage: install.sh            install (backs up the original once)
 #        install.sh restore    put Spotify's original icon back
 # A Spotify update restores the stock icon; run this again afterwards.
 set -euo pipefail
 here=${0:A:h}
 res=/Applications/Spotify.app/Contents/Resources
-backup="$HOME/Library/Application Support/Duo/original-icon"
+backup="$HOME/Library/Application Support/Glasswork/original-icon"
 
 if [[ "${1:-}" == "restore" ]]; then
   [[ -f "$backup/Assets.car" ]] || { echo "No saved Spotify icon to restore."; exit 0; }

@@ -1,4 +1,4 @@
-// Duo appearance helper.
+// Glasswork appearance helper.
 // Spotify forces its web view to dark, so the theme can't see the macOS appearance itself.
 // This agent watches the system appearance and serves it to the theme on 127.0.0.1:47391.
 // It also puts the theme and icon back after a Spotify update replaces the app.
@@ -77,7 +77,7 @@ final class Agent: NSObject {
         }
         self.reply(c, type: "text/plain", body: "ok")
       } else {
-        let body = req.hasPrefix("GET /mode") ? self.mode : "duo"
+        let body = req.hasPrefix("GET /mode") ? self.mode : "glasswork"
         let resp = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\(cors)Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
         c.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in c.cancel() })
       }
@@ -97,7 +97,7 @@ final class Agent: NSObject {
   }
 }
 
-// Spotify updates install a fresh app bundle, dropping the Spicetify patch, Duo's icon, and the
+// Spotify updates install a fresh app bundle, dropping the Spicetify patch, Glasswork's icon, and the
 // window patch: Spotify passes Chromium's force-dark-mode switch, which makes macOS draw its window
 // chrome (border, traffic lights) dark whatever the system setting is. Renaming the switch in the
 // binary turns that off; macOS won't run an edited binary, so the app is then signed again on this Mac.
@@ -108,15 +108,15 @@ final class Agent: NSObject {
 final class Repairer: NSObject {
   private let spotify = URL(fileURLWithPath: "/Applications/Spotify.app")
   private let bundleID = "com.spotify.client"
-  private let queue = DispatchQueue(label: "duo.repair")
+  private let queue = DispatchQueue(label: "glasswork.repair")
   private var busy = false
   private let lightWindowKey = "lightWindow"
   private var lightWindow: Bool {
     get { UserDefaults.standard.bool(forKey: lightWindowKey) }
     set { UserDefaults.standard.set(newValue, forKey: lightWindowKey) }
   }
-  private let iconKey = "duoIcon"
-  private var duoIcon: Bool {
+  private let iconKey = "gwIcon"
+  private var gwIcon: Bool {
     get { UserDefaults.standard.bool(forKey: iconKey) }
     set { UserDefaults.standard.set(newValue, forKey: iconKey) }
   }
@@ -125,7 +125,7 @@ final class Repairer: NSObject {
   private var status = (working: false, error: "")
   private let statusLock = NSLock()
   private let log: FileHandle? = {
-    let path = NSHomeDirectory() + "/Library/Logs/Duo.log"
+    let path = NSHomeDirectory() + "/Library/Logs/Glasswork.log"
     if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: nil) }
     let handle = FileHandle(forWritingAtPath: path)
     handle?.seekToEndOfFile()
@@ -136,7 +136,7 @@ final class Repairer: NSObject {
     // Installs from before the setting existed already have the patched window; they keep it.
     if UserDefaults.standard.object(forKey: lightWindowKey) == nil { lightWindow = windowPatched }
     // Likewise, an icon installed before the setting existed stays on.
-    if UserDefaults.standard.object(forKey: iconKey) == nil { duoIcon = iconInstalled }
+    if UserDefaults.standard.object(forKey: iconKey) == nil { gwIcon = iconInstalled }
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(launched(_:)), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
     queue.async { self.repairIfNeeded(running: self.isRunning) }
@@ -168,13 +168,14 @@ final class Repairer: NSObject {
     return (try? Data(contentsOf: spotify.appendingPathComponent("Contents/Resources/\(name)"))) == want
   }
   private var iconAvailable: Bool { iconFiles.allSatisfy { FileManager.default.fileExists(atPath: $0.1.path) } }
-  private var iconMissing: Bool { duoIcon && iconAvailable && !iconInstalled }
-  // Spotify's own icon files, saved before Duo's replace them, so turning the setting off can put them back.
-  private let originalIcon = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Duo/original-icon")
+  private var iconMissing: Bool { gwIcon && iconAvailable && !iconInstalled }
+  // Spotify's own icon files, saved before Glasswork's replace them, so turning the setting off can put them back.
+  private let originalIcon = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Glasswork/original-icon")
 
   private var binary: URL { spotify.appendingPathComponent("Contents/MacOS/Spotify") }
   private let forceDark = Data("force-dark-mode\0".utf8)
 
+  // The project's first name; it must match force-dark-mode's length, and patched installs already carry it.
   private let noDark = Data("duo-nodark-mode\0".utf8)
 
   private var windowUnpatched: Bool {
@@ -199,15 +200,15 @@ final class Repairer: NSObject {
 
   var iconStatus: String {
     statusLock.lock(); defer { statusLock.unlock() }
-    return "{\"enabled\":\(duoIcon),\"available\":\(iconAvailable),\"error\":\"\(iconError)\"}"
+    return "{\"enabled\":\(gwIcon),\"available\":\(iconAvailable),\"error\":\"\(iconError)\"}"
   }
 
   // Only resources change, so Spotify keeps running; the Dock picks the new icon up at once.
   func setIcon(_ on: Bool) {
-    duoIcon = on
+    gwIcon = on
     queue.async {
       let error = on ? self.installIcon() : self.restoreIcon()
-      if !error.isEmpty { self.duoIcon = !on }
+      if !error.isEmpty { self.gwIcon = !on }
       self.statusLock.lock(); self.iconError = error; self.statusLock.unlock()
       self.note("app icon \(on ? "on" : "off"): \(error.isEmpty ? "done" : error)")
     }

@@ -14,15 +14,15 @@ for script in "$root"/{install,update,uninstall}.sh "$root"/helper/{install,buil
   zsh -n "$script"
 done
 
-step "Duo Appearance (Apple Silicon and Intel)"
+step "Glasswork Helper (Apple Silicon and Intel)"
 "$root/helper/build.sh"
-[[ $(lipo -archs "$root/helper/duo-appearance") == *arm64* && $(lipo -archs "$root/helper/duo-appearance") == *x86_64* ]]
+[[ $(lipo -archs "$root/helper/glasswork-helper") == *arm64* && $(lipo -archs "$root/helper/glasswork-helper") == *x86_64* ]]
 
 step "Release package"
 "$root/tools/package.sh" "$@"
-contents=$(tar -tzf "$root/dist/duo.tar.gz")
+contents=$(tar -tzf "$root/dist/glasswork.tar.gz")
 for need in install.sh update.sh uninstall.sh theme/user.css theme/theme.js theme/color.ini \
-  helper/install.sh helper/duo-appearance icon/install.sh icon/compiled/Assets.car icon/compiled/AppIcon.icns; do
+  helper/install.sh helper/glasswork-helper icon/install.sh icon/compiled/Assets.car icon/compiled/AppIcon.icns; do
   grep -qx "glasswork/$need" <<<"$contents" || { echo "The package is missing $need." >&2; exit 1; }
 done
 if grep -q "^glasswork/tools/" <<<"$contents"; then echo "The package includes tools/." >&2; exit 1; fi
@@ -34,13 +34,13 @@ home=$sandbox/home
 mkdir -p "$home/.spicetify" "$home/Library/Application Support/Spotify" "$sandbox/Spotify.app"
 print '#!/bin/sh\necho "$*" >> "$HOME/spicetify.log"' > "$home/.spicetify/spicetify"
 chmod +x "$home/.spicetify/spicetify"
-export HOME=$home DUO_SPOTIFY=$sandbox/Spotify.app DUO_DOWNLOAD="file://$root/dist/duo.tar.gz"
-app="$home/Library/Application Support/Duo/app"
+export HOME=$home GLASSWORK_SPOTIFY=$sandbox/Spotify.app GLASSWORK_DOWNLOAD="file://$root/dist/glasswork.tar.gz"
+app="$home/Library/Application Support/Glasswork/app"
 # As the README's one-line install runs it: the script on standard input, with no folder of its own.
 (cd "$sandbox" && zsh -s -- --theme-only <"$root/install.sh" >/dev/null)
-link="$home/.config/spicetify/Themes/Duo" want="$app/theme"
+link="$home/.config/spicetify/Themes/Glasswork" want="$app/theme"
 [[ ${link:A} == ${want:A} ]] || { echo "The theme isn't linked: ${link:A} is not ${want:A}." >&2; exit 1; }
-grep -q "config current_theme Duo" "$home/spicetify.log"
+grep -q "config current_theme Glasswork" "$home/spicetify.log"
 grep -q "backup apply" "$home/spicetify.log"
 touch "$app/left-over"
 zsh "$app/update.sh" >/dev/null

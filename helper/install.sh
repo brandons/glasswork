@@ -1,32 +1,32 @@
 #!/bin/zsh
-# Installs "Duo Appearance.app" (a background helper) and runs it at login.
+# Installs "Glasswork Helper.app" (a background helper) and runs it at login.
 # It serves the system appearance to the theme and restores the theme and icon after Spotify updates.
 # Usage: install.sh            install or update
 #        install.sh uninstall  remove the helper
 set -euo pipefail
 here=${0:A:h}
-app="$HOME/Applications/Duo Appearance.app"
-label="local.spicetify.duo"
+app="$HOME/Applications/Glasswork Helper.app"
+label="local.spicetify.glasswork"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 
 if [[ "${1:-}" == "uninstall" ]]; then
   rm -rf "$app" "$plist"
-  echo "Duo helper removed."
+  echo "Glasswork helper removed."
   exit 0
 fi
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$HOME/Library/LaunchAgents"
 # Releases include the program already built (helper/build.sh); a clone of the repository compiles it here.
-if [[ -x "$here/duo-appearance" ]]; then
-  cp "$here/duo-appearance" "$app/Contents/MacOS/duo-appearance"
+if [[ -x "$here/glasswork-helper" ]]; then
+  cp "$here/glasswork-helper" "$app/Contents/MacOS/glasswork-helper"
 else
-  swiftc -O "$here/DuoAppearance.swift" -o "$app/Contents/MacOS/duo-appearance"
+  swiftc -O "$here/GlassworkHelper.swift" -o "$app/Contents/MacOS/glasswork-helper"
 fi
 
-# Duo's app icon, which the helper installs when Settings > Theme > App icon is on. It's compiled ahead of
+# Glasswork's app icon, which the helper installs when Settings > Theme > App icon is on. It's compiled ahead of
 # time (icon/build.sh), so no Xcode is needed here.
 mkdir -p "$app/Contents/Resources"
 cp "$here/../icon/compiled/Assets.car" "$app/Contents/Resources/SpotifyAssets.car"
@@ -38,8 +38,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key><string>$label</string>
-  <key>CFBundleName</key><string>Duo Appearance</string>
-  <key>CFBundleExecutable</key><string>duo-appearance</string>
+  <key>CFBundleName</key><string>Glasswork Helper</string>
+  <key>CFBundleExecutable</key><string>glasswork-helper</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSUIElement</key><true/>
 </dict>
@@ -55,7 +55,7 @@ cat > "$plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$label</string>
-  <key>ProgramArguments</key><array><string>$app/Contents/MacOS/duo-appearance</string></array>
+  <key>ProgramArguments</key><array><string>$app/Contents/MacOS/glasswork-helper</string></array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ProcessType</key><string>Interactive</string>
@@ -65,4 +65,4 @@ PLIST
 
 launchctl bootstrap "gui/$(id -u)" "$plist"
 sleep 1
-echo "Duo helper running; system appearance: $(curl -s http://127.0.0.1:47391/mode)"
+echo "Glasswork helper running; system appearance: $(curl -s http://127.0.0.1:47391/mode)"

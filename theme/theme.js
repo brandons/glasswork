@@ -1,10 +1,10 @@
-// Duo: follows the macOS light/dark appearance.
+// Glasswork: follows the macOS light/dark appearance.
 // Spotify forces its web view into dark mode, so prefers-color-scheme always reports dark.
-// The duo-appearance helper (see install.sh) serves the real system appearance on localhost.
-(function Duo() {
+// The glasswork-helper helper (see install.sh) serves the real system appearance on localhost.
+(function Glasswork() {
   const ENDPOINT = "http://127.0.0.1:47391";
   const root = document.documentElement;
-  const LIGHT_CLASS = "duo-light";
+  const LIGHT_CLASS = "gw-light";
   // Text printed directly on photos stays white, as it does over photos in macOS.
   const KEEP_DARK = [
     ".main-nowPlayingView-container [style*=background-image]",
@@ -23,7 +23,7 @@
 
   // Spotify ships a complete light palette (.encore-light-theme) that it never uses on desktop.
   // Re-target those rules at the root so light mode uses Spotify's own light tokens. spicetify's
-  // replace_colors turned their hex values into --spice-* vars, which Duo flips in light mode, so
+  // replace_colors turned their hex values into --spice-* vars, which Glasswork flips in light mode, so
   // resolve them to the dark-mode literals first.
   // Spotify adds stylesheets as views load; each one is converted once into its own small sheet, so
   // a new view costs a scan of its own rules rather than a rebuild of every rule in the app.
@@ -39,12 +39,12 @@
   function readDarkSpice() {
     if (Object.keys(darkSpice).length) return;
     const wasLight = root.classList.contains(LIGHT_CLASS);
-    const wasAccent = root.classList.contains("duo-accent-macos");
-    root.classList.remove(LIGHT_CLASS, "duo-accent-macos");
+    const wasAccent = root.classList.contains("gw-accent-macos");
+    root.classList.remove(LIGHT_CLASS, "gw-accent-macos");
     const cs = getComputedStyle(root);
     for (const name of [...cs].filter((n) => n.startsWith("--spice-"))) darkSpice[name] = cs.getPropertyValue(name).trim();
     root.classList.toggle(LIGHT_CLASS, wasLight);
-    root.classList.toggle("duo-accent-macos", wasAccent);
+    root.classList.toggle("gw-accent-macos", wasAccent);
   }
   const spice = (name) => darkSpice[`--spice-${name}`] ?? "";
   const resolve = (text) =>
@@ -70,8 +70,8 @@
         }
         const light = lightFade(rule) + lightShadow(rule) + lightTint(rule) + lightPlaceholder(rule) + lightGrayText(rule);
         if (light) { css += light; continue; }
-        // Duo's own rules (html.duo-*) are already written for both modes.
-        if (!rule.selectorText.includes(".encore-light-theme") || rule.selectorText.includes(".duo-")) continue;
+        // Glasswork's own rules (html.gw-*) are already written for both modes.
+        if (!rule.selectorText.includes(".encore-light-theme") || rule.selectorText.includes(".gw-")) continue;
         const selector = rule.selectorText
           .split(",")
           .filter((s) => s.includes(".encore-light-theme"))
@@ -93,13 +93,13 @@
     for (const [selectorText, name] of animated) {
       if (!lightAnimations.has(name)) continue;
       const selector = selectorText.split(",").map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
-      css += `${selector}{animation-name:${name}-duo-light}\n`;
+      css += `${selector}{animation-name:${name}-gw-light}\n`;
     }
     // "Inverted" pieces (selected chips, tooltips) are white in dark mode, so they go dark in light mode.
     css += `html.${LIGHT_CLASS}.${LIGHT_CLASS} .encore-inverted-light-set.encore-inverted-light-set{${darkTokens}color:var(--text-base)}\n`;
     const selector = KEEP_DARK.flatMap((s) => s.split(",")).map((s) => `html.${LIGHT_CLASS} ${s.trim()}`).join(",");
-    // Duo's own control colors (user.css, html.duo-controls-mac) need their dark values there too.
-    const darkControls = "--duo-fill:rgba(255,255,255,.12);--duo-fill-hover:rgba(255,255,255,.18);--duo-label:rgba(255,255,255,.88);--duo-secondary-label:rgba(255,255,255,.55);";
+    // Glasswork's own control colors (user.css, html.gw-controls-mac) need their dark values there too.
+    const darkControls = "--gw-fill:rgba(255,255,255,.12);--gw-fill-hover:rgba(255,255,255,.18);--gw-label:rgba(255,255,255,.88);--gw-secondary-label:rgba(255,255,255,.55);";
     css += `${selector}{${darkTokens}${darkControls}color:var(--text-base)}\n`;
     return css;
   }
@@ -195,7 +195,7 @@
       changed = true;
       return `${frame.keyText}{${frame.style.cssText.replace(/box-shadow:[^;]*;?/, `box-shadow:${soft};`)}}`;
     });
-    return changed ? `@keyframes ${rule.name}-duo-light{${frames.join("")}}\n` : "";
+    return changed ? `@keyframes ${rule.name}-gw-light{${frames.join("")}}\n` : "";
   }
 
   function installTokens() {
@@ -206,7 +206,7 @@
       if (!live.has(sheet)) { style.remove(); converted.delete(sheet); changed = true; }
     }
     for (const sheet of live) {
-      if (sheet.ownerNode?.id?.startsWith("duo-")) continue;
+      if (sheet.ownerNode?.id?.startsWith("gw-")) continue;
       let count;
       try { count = sheet.cssRules.length; } catch { continue; } // cross-origin sheet
       const known = converted.get(sheet);
@@ -214,7 +214,7 @@
       let style = known?.style;
       if (!style) {
         style = document.createElement("style");
-        style.id = `duo-light-sheet-${++sheetCount}`;
+        style.id = `gw-light-sheet-${++sheetCount}`;
         document.head.append(style);
       }
       style.textContent = lightRules(sheet);
@@ -223,10 +223,10 @@
     }
     if (!darkTokens) return false;
     if (changed) {
-      let final = document.getElementById("duo-light-final");
+      let final = document.getElementById("gw-light-final");
       if (!final) {
         final = document.createElement("style");
-        final.id = "duo-light-final";
+        final.id = "gw-light-final";
       }
       final.textContent = finalRules();
       document.head.append(final);
@@ -235,7 +235,7 @@
     return true;
   }
 
-  const lightCss = () => [...document.querySelectorAll("style[id^='duo-light-']")].map((s) => s.textContent).join("");
+  const lightCss = () => [...document.querySelectorAll("style[id^='gw-light-']")].map((s) => s.textContent).join("");
 
   // The mini player is a separate Picture-in-Picture document with its own stylesheets, and its
   // .encore-dark-theme sits on an inner element rather than <html>, so light tokens must target that too.
@@ -249,10 +249,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function syncMiniPlayer() {
     const doc = window.documentPictureInPicture?.window?.document;
     if (!doc?.head || !darkTokens) return;
-    let style = doc.getElementById("duo-light-tokens");
+    let style = doc.getElementById("gw-light-tokens");
     if (!style) {
       style = doc.createElement("style");
-      style.id = "duo-light-tokens";
+      style.id = "gw-light-tokens";
       doc.head.append(style);
     }
     const css = lightCss().replaceAll(
@@ -263,11 +263,11 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     // Theme variables and user.css, so accents and the light palette match the main window.
     for (const name of ["colors.css", "user.css"]) {
       const source = document.querySelector(`link[href="${name}"]`);
-      if (source && !doc.querySelector(`link[data-duo="${name}"]`)) {
+      if (source && !doc.querySelector(`link[data-gw="${name}"]`)) {
         const link = doc.createElement("link");
         link.rel = "stylesheet";
         link.href = source.href;
-        link.dataset.duo = name;
+        link.dataset.gw = name;
         doc.head.append(link);
       }
     }
@@ -284,16 +284,16 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function apply(mode) {
     const light = mode === "light";
     if (light === root.classList.contains(LIGHT_CLASS)) return;
-    root.classList.add("duo-switching");
+    root.classList.add("gw-switching");
     root.classList.toggle(LIGHT_CLASS, light);
     syncMiniPlayer();
-    setTimeout(() => root.classList.remove("duo-switching"), 400);
+    setTimeout(() => root.classList.remove("gw-switching"), 400);
   }
 
   // Appearance setting: "auto" follows macOS. Stock Spotify forces its window dark, so the page
-  // always reports dark and only the Duo Appearance helper knows the real setting; once the helper
+  // always reports dark and only the Glasswork Helper helper knows the real setting; once the helper
   // has patched that out, the page's own color scheme is accurate and wins.
-  const APPEARANCE = "duo:appearance";
+  const APPEARANCE = "gw:appearance";
   const scheme = matchMedia("(prefers-color-scheme: dark)");
   let systemMode = null;
   const appearance = () => localStorage.getItem(APPEARANCE) || "auto";
@@ -304,7 +304,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     apply(pref === "auto" ? auto : pref);
     // The window chrome (border, traffic lights) is dark whenever the page's scheme is; in light mode
     // that needs the painted backing behind the traffic lights.
-    root.classList.toggle("duo-dark-chrome", scheme.matches);
+    root.classList.toggle("gw-dark-chrome", scheme.matches);
   }
   scheme.addEventListener("change", applyAppearance);
 
@@ -330,7 +330,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     new MutationObserver((mutations) => {
       for (const m of mutations) {
         for (const node of m.addedNodes) {
-          if (node.id?.startsWith("duo-")) continue;
+          if (node.id?.startsWith("gw-")) continue;
           if (node.tagName === "LINK" && node.rel === "stylesheet") node.addEventListener("load", rescan, { once: true });
           else if (node.tagName === "STYLE") rescan();
         }
@@ -345,18 +345,18 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "promotions", label: "Hide promotions", detail: "Removes announcements and banners like Meet DJ from Home." },
     { key: "studio", label: "Hide Spotify Studio", detail: "Removes the Studio button from the top bar." },
     { key: "social", label: "Hide Jam and friend activity", detail: "Removes the Listening activity button and Jam invitations." },
-    { key: "arrowcursor", label: "Arrow cursor", detail: "Buttons and rows keep the arrow pointer, like other Mac apps.", className: "duo-arrow-cursor" },
-    { key: "macshortcuts", label: "Mac keyboard shortcuts", detail: "⌘[ and ⌘] go back and forward, and ⌃⌘S shows or hides the sidebar, as in Finder and Music.", className: "duo-mac-shortcuts" },
-    { key: "edgefades", label: "Clean scroll edges", detail: "Rows that scroll sideways end cleanly, without shading over the artwork at their edges.", className: "duo-no-edge-fades" },
-    { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "duo-compact-headers" },
-    { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "duo-compact-library" },
-    { key: "expandlyrics", label: "Expand lyrics in Now Playing", detail: "Opens the whole Lyrics card in the Now Playing sidebar for each song, instead of a short preview.", className: "duo-expand-lyrics" },
-    { key: "remotedevice", label: "Show remote playback on the devices button", detail: "When music plays on another device, the devices button turns the accent color instead of Spotify showing a blue banner under the player.", className: "duo-remote-button" },
+    { key: "arrowcursor", label: "Arrow cursor", detail: "Buttons and rows keep the arrow pointer, like other Mac apps.", className: "gw-arrow-cursor" },
+    { key: "macshortcuts", label: "Mac keyboard shortcuts", detail: "⌘[ and ⌘] go back and forward, and ⌃⌘S shows or hides the sidebar, as in Finder and Music.", className: "gw-mac-shortcuts" },
+    { key: "edgefades", label: "Clean scroll edges", detail: "Rows that scroll sideways end cleanly, without shading over the artwork at their edges.", className: "gw-no-edge-fades" },
+    { key: "compactheaders", label: "Compact headers", detail: "Smaller titles and artwork at the top of playlists and albums.", className: "gw-compact-headers" },
+    { key: "compactlibrary", label: "Compact library", detail: "Single-line rows with small artwork, like a Mac sidebar.", className: "gw-compact-library" },
+    { key: "expandlyrics", label: "Expand lyrics in Now Playing", detail: "Opens the whole Lyrics card in the Now Playing sidebar for each song, instead of a short preview.", className: "gw-expand-lyrics" },
+    { key: "remotedevice", label: "Show remote playback on the devices button", detail: "When music plays on another device, the devices button turns the accent color instead of Spotify showing a blue banner under the player.", className: "gw-remote-button" },
     { key: "nowplaying", label: "Simplify Now Playing", detail: "Shows only the song and the queue in the Now Playing sidebar." },
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
-    { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "duo-preload" },
-    { key: "lyrics", label: "Fill in missing lyrics", detail: "When Spotify has no lyrics for a song, looks it up on LRCLIB, a free lyrics database. Sends the song's title and artist to lrclib.net.", className: "duo-lrclib" },
-    { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "duo-instant-art" },
+    { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "gw-preload" },
+    { key: "lyrics", label: "Fill in missing lyrics", detail: "When Spotify has no lyrics for a song, looks it up on LRCLIB, a free lyrics database. Sends the song's title and artist to lrclib.net.", className: "gw-lrclib" },
+    { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "gw-instant-art" },
   ];
   // Settings > Theme. Style sets the whole design; everything else works with either style.
   const GROUPS = [
@@ -367,14 +367,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
   ];
 
-  // Looks shown as menus, stored as duo:<key>; the first option is the default.
+  // Looks shown as menus, stored as gw:<key>; the first option is the default.
   const LOOKS = {
     style: {
       label: "Style",
       options: [["mac", "Mac"], ["spotify", "Spotify"]],
       details: {
         mac: "Spotify as a Mac app: a glass toolbar, sidebars beside the page, the system font, Mac menus and controls, the arrow cursor and Finder's keyboard shortcuts.",
-        spotify: "Spotify's own layout, with Duo's light mode and the options below.",
+        spotify: "Spotify's own layout, with Glasswork's light mode and the options below.",
       },
     },
     accent: { label: "Accent color", options: [["spotify", "Spotify green"], ["macos", "macOS"]] },
@@ -382,31 +382,31 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     density: { label: "Density", options: [["standard", "Standard"], ["compact", "Compact"]] },
   };
   // Mac style is one fixed design, applied through the classes user.css is written against
-  // (html.duo-<key>-<value>), together with the Mac switches.
+  // (html.gw-<key>-<value>), together with the Mac switches.
   const MAC = { font: "system", layout: "panes", menus: "mac", toolbar: "mac", searchfield: "right", controls: "mac", account: "sidebar", libraryheader: "mac" };
   const MAC_SWITCHES = ["arrowcursor", "macshortcuts", "edgefades", "remotedevice"];
   const look = (key) => key in MAC
     ? (look("style") === "mac" ? MAC[key] : "spotify")
-    : localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
+    : localStorage.getItem(`gw:${key}`) || LOOKS[key].options[0][0];
 
   // Before Style, each part of the design was its own setting: the Mac toolbar stood for the Mac
   // design, and the two compact switches become Density.
   function migrateSettings() {
-    if (localStorage.getItem("duo:style") || !localStorage.getItem("duo:toolbar") && !localStorage.getItem(STORE)) return;
-    localStorage.setItem("duo:style", localStorage.getItem("duo:toolbar") === "mac" ? "mac" : "spotify");
+    if (localStorage.getItem("gw:style") || !localStorage.getItem("gw:toolbar") && !localStorage.getItem(STORE)) return;
+    localStorage.setItem("gw:style", localStorage.getItem("gw:toolbar") === "mac" ? "mac" : "spotify");
     const old = storedFilters();
-    if (old.compactheaders || old.compactlibrary) localStorage.setItem("duo:density", "compact");
+    if (old.compactheaders || old.compactlibrary) localStorage.setItem("gw:density", "compact");
     // The player was docked unless chosen otherwise; Floating is only the default for new installs.
-    if (!localStorage.getItem("duo:player")) localStorage.setItem("duo:player", "spotify");
-    for (const key of Object.keys(MAC)) localStorage.removeItem(`duo:${key}`);
+    if (!localStorage.getItem("gw:player")) localStorage.setItem("gw:player", "spotify");
+    for (const key of Object.keys(MAC)) localStorage.removeItem(`gw:${key}`);
   }
   function applyLooks() {
     const mac = look("style") === "mac";
     // With the docked player the sidebar ends at the bar, so the account button stays in the toolbar.
     const floating = mac && look("player") === "floating";
-    for (const [key, value] of Object.entries(MAC)) root.classList.toggle(`duo-${key}-${value}`, mac && (key !== "account" || floating));
-    root.classList.toggle("duo-accent-macos", look("accent") === "macos");
-    root.classList.toggle("duo-player-floating", floating);
+    for (const [key, value] of Object.entries(MAC)) root.classList.toggle(`gw-${key}-${value}`, mac && (key !== "account" || floating));
+    root.classList.toggle("gw-accent-macos", look("accent") === "macos");
+    root.classList.toggle("gw-player-floating", floating);
     applyFilters();
     syncSearchPlaceholder();
     requestAnimationFrame(placeAccount);
@@ -418,17 +418,17 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const nav = document.querySelector(".Root__nav-bar");
     if (!nav) return;
     const r = nav.getBoundingClientRect();
-    root.style.setProperty("--duo-sidebar-left", `${r.left}px`);
-    root.style.setProperty("--duo-sidebar-width", `${r.width}px`);
-    root.style.setProperty("--duo-sidebar-bottom", `${innerHeight - r.bottom}px`);
+    root.style.setProperty("--gw-sidebar-left", `${r.left}px`);
+    root.style.setProperty("--gw-sidebar-width", `${r.width}px`);
+    root.style.setProperty("--gw-sidebar-bottom", `${innerHeight - r.bottom}px`);
     // The page runs under the library by its width (user.css), except when Spotify widens the library
     // over the whole window, where that would feed back into the library's own width.
     const full = !!nav.querySelector("button[aria-label='Minimize Your Library']");
-    root.style.setProperty("--duo-page-inset", `${full ? 0 : r.width}px`);
+    root.style.setProperty("--gw-page-inset", `${full ? 0 : r.width}px`);
     // From Spotify's own toggle rather than the width, which user.css sets while collapsed.
     const collapsed = nav.querySelector("button[aria-label='Open Your Library']") ? true
       : nav.querySelector("button[aria-label='Collapse Your Library']") ? false : r.width < 120;
-    if (collapsed !== root.classList.contains("duo-sidebar-collapsed")) root.classList.toggle("duo-sidebar-collapsed", collapsed);
+    if (collapsed !== root.classList.contains("gw-sidebar-collapsed")) root.classList.toggle("gw-sidebar-collapsed", collapsed);
   }
   let observedNav = null;
   const navObserver = new ResizeObserver(placeAccount);
@@ -447,7 +447,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const panel = document.querySelector(".Root__right-sidebar");
     const open = panel?.querySelector(".Root__right-sidebar-expanded");
     const width = `${open ? Math.round(panel.getBoundingClientRect().width) : 0}px`;
-    if (root.style.getPropertyValue("--duo-panel-width") !== width) root.style.setProperty("--duo-panel-width", width);
+    if (root.style.getPropertyValue("--gw-panel-width") !== width) root.style.setProperty("--gw-panel-width", width);
   }
   const panelObserver = new ResizeObserver(syncPanelWidth);
   const panelMutations = new MutationObserver(() => { syncPanelWidth(); syncPanelMotion(); });
@@ -491,20 +491,20 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     for (const view of views) if (!viewOrder.has(view)) viewOrder.set(view, ++viewCount);
     const newest = views.reduce((m, v) => (!m || viewOrder.get(v) > viewOrder.get(m) ? v : m), null);
     for (const view of views) {
-      if ((view !== newest) !== view.hasAttribute("data-duo-leaving")) view.toggleAttribute("data-duo-leaving", view !== newest);
+      if ((view !== newest) !== view.hasAttribute("data-gw-leaving")) view.toggleAttribute("data-gw-leaving", view !== newest);
     }
     const open = !!expanded;
-    const animate = panelWasOpen !== null && open !== panelWasOpen && root.classList.contains("duo-layout-panes") &&
-      root.classList.contains("duo-searchfield-right") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animate = panelWasOpen !== null && open !== panelWasOpen && root.classList.contains("gw-layout-panes") &&
+      root.classList.contains("gw-searchfield-right") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (animate && open) {
-      root.classList.add("duo-panel-entering");
+      root.classList.add("gw-panel-entering");
       clearTimeout(panelMotionTimer);
-      panelMotionTimer = setTimeout(() => root.classList.remove("duo-panel-entering"), 320);
+      panelMotionTimer = setTimeout(() => root.classList.remove("gw-panel-entering"), 320);
     } else if (animate && openCopy) {
       const rect = panel.getBoundingClientRect();
       const ghost = document.createElement("div");
-      ghost.className = "Root__right-sidebar duo-panel-ghost";
-      ghost.style.cssText = `top:${rect.top}px !important;height:${rect.height}px !important;width:${panel.dataset.duoWidth || 0}px !important;min-width:0 !important;visibility:visible !important`;
+      ghost.className = "Root__right-sidebar gw-panel-ghost";
+      ghost.style.cssText = `top:${rect.top}px !important;height:${rect.height}px !important;width:${panel.dataset.gwWidth || 0}px !important;min-width:0 !important;visibility:visible !important`;
       ghost.append(openCopy);
       openCopy = null;
       document.body.append(ghost);
@@ -515,7 +515,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (expanded) {
       copyOpenPanel();
       const width = Math.round(panel.getBoundingClientRect().width);
-      if (width) panel.dataset.duoWidth = width;
+      if (width) panel.dataset.gwWidth = width;
     }
   }
 
@@ -539,7 +539,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const first = bar.querySelector(".main-topBar-topbarContent")?.firstElementChild;
     const fadingIn = !!first?.getAnimations().some((a) => a.transitionProperty === "opacity" && +a.effect.getKeyframes().at(-1)?.opacity > 0.5);
     const titled = !!first && (getComputedStyle(first).visibility === "visible" || fadingIn);
-    if (bar.hasAttribute("data-duo-titled") !== titled) bar.toggleAttribute("data-duo-titled", titled);
+    if (bar.hasAttribute("data-gw-titled") !== titled) bar.toggleAttribute("data-gw-titled", titled);
     syncGlassBackdrop();
   }
 
@@ -547,7 +547,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // white glyphs keep reading: sample what the page paints under the toolbar.
   function syncGlassBackdrop() {
     const view = document.querySelector(".Root__main-view");
-    if (!view || !root.classList.contains("duo-toolbar-mac")) return;
+    if (!view || !root.classList.contains("gw-toolbar-mac")) return;
     const r = view.getBoundingClientRect();
     let bright = false;
     for (const x of [r.left + r.width * 0.3, r.left + r.width * 0.6]) {
@@ -569,12 +569,12 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       }
       if (bright) break;
     }
-    if (root.classList.contains("duo-glass-bright") !== bright) root.classList.toggle("duo-glass-bright", bright);
+    if (root.classList.contains("gw-glass-bright") !== bright) root.classList.toggle("gw-glass-bright", bright);
   }
   // Toolbar buttons show no tooltips, as in Mac toolbars, whose buttons are icons people already know.
   addEventListener("pointerover", (e) => {
-    const over = !!e.target.closest?.(".Root__globalNav, .duo-panel-button, .main-yourLibraryX-header, .duo-library-filter");
-    if (root.classList.contains("duo-toolbar-tips-off") !== over) root.classList.toggle("duo-toolbar-tips-off", over);
+    const over = !!e.target.closest?.(".Root__globalNav, .gw-panel-button, .main-yourLibraryX-header, .gw-library-filter");
+    if (root.classList.contains("gw-toolbar-tips-off") !== over) root.classList.toggle("gw-toolbar-tips-off", over);
   }, { capture: true, passive: true });
   // With remote playback on the devices button, its tooltip names the device instead of "Connect to a device".
   // Spotify fills the tooltip after inserting it, so the label is renamed whenever its contents change.
@@ -586,7 +586,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (label.textContent !== text) label.textContent = text;
   }
   new MutationObserver((mutations) => {
-    if (!root.classList.contains("duo-remote-button")) return;
+    if (!root.classList.contains("gw-remote-button")) return;
     for (const m of mutations) {
       for (const node of m.addedNodes) {
         if (!node._tippy?.reference?.matches("[aria-describedby~=connect-message-nudge]")) continue;
@@ -600,7 +600,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (!glassFrame) glassFrame = requestAnimationFrame(() => { glassFrame = 0; syncGlassBackdrop(); });
   }, { capture: true, passive: true });
 
-  const STORE = "duo:home-filters";
+  const STORE = "gw:home-filters";
   const DJ = "37i9dQZF1EYkqdzj48dyYq";
   const storedFilters = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
   // The switches in effect: the stored ones, plus those that come with Style and Density, and the
@@ -615,7 +615,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
 
   function applyFilters() {
     const on = loadFilters();
-    for (const { key, className } of FILTERS) root.classList.toggle(className || `duo-hide-${key}`, !!on[key]);
+    for (const { key, className } of FILTERS) root.classList.toggle(className || `gw-hide-${key}`, !!on[key]);
     if (window.Spicetify?.Player?.data) loadLyrics();
   }
 
@@ -632,14 +632,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         if (hrefs.some((h) => /^\/(author|audiobook)\//.test(h))) kind = "audiobooks";
         else if (hrefs.some((h) => /^\/(show|episode)\//.test(h))) kind = "podcasts";
       }
-      if (kind) section.dataset.duoKind = kind;
-      else delete section.dataset.duoKind;
-      if (section.querySelector(`a[href='/playlist/${DJ}']`) || /^Meet DJ/.test(section.textContent)) section.dataset.duoDj = "";
+      if (kind) section.dataset.gwKind = kind;
+      else delete section.dataset.gwKind;
+      if (section.querySelector(`a[href='/playlist/${DJ}']`) || /^Meet DJ/.test(section.textContent)) section.dataset.gwDj = "";
     }
     const chips = { All: "all", Podcasts: "podcasts", Audiobooks: "audiobooks" };
     for (const chip of document.querySelectorAll(".Root__main-view .e-101111-legacy-chip")) {
       const kind = chips[chip.textContent.trim()];
-      if (kind) chip.dataset.duoKind = kind;
+      if (kind) chip.dataset.gwKind = kind;
     }
     selectMusic();
   }
@@ -651,7 +651,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     for (const heading of view.querySelectorAll("h2")) {
       let section = heading;
       while (section.parentElement && section.parentElement !== view && section.parentElement.childElementCount < 3) section = section.parentElement;
-      section.dataset.duoNp = heading.textContent.trim() === "Next in queue" ? "queue" : "extra";
+      section.dataset.gwNp = heading.textContent.trim() === "Next in queue" ? "queue" : "extra";
     }
   }
 
@@ -659,14 +659,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function syncSearchPlaceholder() {
     const input = document.querySelector(".main-globalNav-searchInputSection input");
     if (!input) return;
-    input.dataset.duoPlaceholder ??= input.placeholder;
-    const text = look("toolbar") === "mac" ? "Search" : input.dataset.duoPlaceholder;
+    input.dataset.gwPlaceholder ??= input.placeholder;
+    const text = look("toolbar") === "mac" ? "Search" : input.dataset.gwPlaceholder;
     if (input.placeholder !== text) input.placeholder = text;
   }
 
   function tagSocial() {
     for (const card of document.querySelectorAll("aside[aria-label='Listening activity'] li")) {
-      if (card.querySelector("button[data-encore-id=buttonPrimary]") && /Jam/.test(card.textContent)) card.dataset.duoJam = "";
+      if (card.querySelector("button[data-encore-id=buttonPrimary]") && /Jam/.test(card.textContent)) card.dataset.gwJam = "";
     }
   }
 
@@ -736,7 +736,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = "";
     let timer = 0;
     document.addEventListener("pointerover", (e) => {
-      if (!root.classList.contains("duo-preload")) return;
+      if (!root.classList.contains("gw-preload")) return;
       const link = e.target.closest?.("a[href^='/artist/'], a[href^='/album/']");
       const libraryRow = e.target.closest?.("[data-encore-id=listRow]")?.querySelector("[id^='listrow-title-spotify:artist:'], [id^='listrow-title-spotify:album:']");
       const path = link?.getAttribute("href") || (libraryRow && "/" + libraryRow.id.split(":").slice(1).join("/"));
@@ -748,10 +748,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
 
   // Missing lyrics from LRCLIB. Spotify marks such songs has_lyrics=false and never asks for lyrics, so
-  // Duo looks the song up itself, re-enables the lyrics button and draws the lines into Spotify's own
+  // Glasswork looks the song up itself, re-enables the lyrics button and draws the lines into Spotify's own
   // (empty) lyrics page, which already carries the song's lyric colors.
   const LRCLIB = "https://lrclib.net/api";
-  const LRCLIB_HEADERS = { headers: { "Lrclib-Client": "Duo Spicetify theme" } };
+  const LRCLIB_HEADERS = { headers: { "Lrclib-Client": "Glasswork Spicetify theme" } };
   const SPEED_VERSION = /sped|speed|slowed|nightcore|reverb/i;
   const VERSION_TAG = /\s*[([][^)\]]*(sped|speed|slowed|nightcore|reverb|remix|version|edit|mix)[^)\]]*[)\]]|\s+-\s+.*(sped|speed|slowed|nightcore|reverb|remix|version|edit).*$/gi;
   const lyricsCache = new Map();
@@ -793,7 +793,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const item = Spicetify.Player.data?.item;
     lyrics = null;
     syncLyricsButton();
-    if (!item || !root.classList.contains("duo-lrclib") || item.metadata?.has_lyrics !== "false") return;
+    if (!item || !root.classList.contains("gw-lrclib") || item.metadata?.has_lyrics !== "false") return;
     const uri = item.uri;
     if (!lyricsCache.has(uri)) lyricsCache.set(uri, findLyrics(item).catch(() => null));
     const found = await lyricsCache.get(uri);
@@ -806,21 +806,21 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function syncLyricsButton() {
     const button = document.querySelector("[data-testid=lyrics-button]");
     if (!button) return;
-    const ours = !!lyrics && root.classList.contains("duo-lrclib");
+    const ours = !!lyrics && root.classList.contains("gw-lrclib");
     if (ours) {
       button.disabled = false;
-      button.dataset.duoLyrics = "";
+      button.dataset.gwLyrics = "";
       button.setAttribute("aria-label", "Lyrics");
       button.dataset.active = String(Spicetify.Platform.History.location.pathname === "/lyrics");
-    } else if (button.dataset.duoLyrics !== undefined) {
-      delete button.dataset.duoLyrics;
+    } else if (button.dataset.gwLyrics !== undefined) {
+      delete button.dataset.gwLyrics;
       button.disabled = Spicetify.Player.data?.item?.metadata?.has_lyrics === "false";
     }
   }
 
   function watchLyricsButton() {
     const open = (e) => {
-      const button = e.target.closest?.("[data-testid=lyrics-button][data-duo-lyrics]");
+      const button = e.target.closest?.("[data-testid=lyrics-button][data-gw-lyrics]");
       if (!button) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -835,30 +835,30 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   let lyricsFrame = 0;
   function renderLyrics() {
     const page = document.querySelector(".Root__main-view [style*='--lyrics-color-active']");
-    const existing = document.getElementById("duo-lyrics");
+    const existing = document.getElementById("gw-lyrics");
     if (!page || !lyrics || Spicetify.Platform.History.location.pathname !== "/lyrics") {
       existing?.remove();
-      page?.removeAttribute("data-duo-filled");
+      page?.removeAttribute("data-gw-filled");
       return;
     }
     if (existing?.dataset.uri === lyrics.uri && page.contains(existing)) return;
     existing?.remove();
     const box = document.createElement("div");
-    box.id = "duo-lyrics";
+    box.id = "gw-lyrics";
     box.dataset.uri = lyrics.uri;
-    box.classList.toggle("duo-lyrics-synced", lyrics.synced);
+    box.classList.toggle("gw-lyrics-synced", lyrics.synced);
     for (const { time, text } of lyrics.lines) {
       const line = document.createElement("div");
-      line.className = "duo-lyrics-line";
+      line.className = "gw-lyrics-line";
       line.textContent = text || "♪";
       if (lyrics.synced) line.addEventListener("click", () => Spicetify.Player.seek(time));
       box.append(line);
     }
     const credit = document.createElement("div");
-    credit.className = "duo-lyrics-credit";
+    credit.className = "gw-lyrics-credit";
     credit.textContent = "Lyrics from LRCLIB";
     box.append(credit);
-    page.dataset.duoFilled = "";
+    page.dataset.gwFilled = "";
     page.append(box);
     if (lyrics.synced) {
       cancelAnimationFrame(lyricsFrame);
@@ -869,10 +869,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         let index = -1;
         while (index + 1 < lyrics.lines.length && lyrics.lines[index + 1].time <= now) index++;
         if (index !== current) {
-          const lines = box.querySelectorAll(".duo-lyrics-line");
-          lines.forEach((el, i) => el.classList.toggle("duo-passed", i < index));
-          lines[current]?.classList.remove("duo-current");
-          lines[index]?.classList.add("duo-current");
+          const lines = box.querySelectorAll(".gw-lyrics-line");
+          lines.forEach((el, i) => el.classList.toggle("gw-passed", i < index));
+          lines[current]?.classList.remove("gw-current");
+          lines[index]?.classList.add("gw-current");
           lines[index]?.scrollIntoView({ block: "center", behavior: current === -1 ? "auto" : "smooth" });
           current = index;
         }
@@ -898,7 +898,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
 
   // Library header: Mac. Spotify's type chips (Playlists, Albums, Artists, ...) and its sort orders
   // become one menu beside the search field, as in Mail. It drives Spotify's own chips, so its filtering is unchanged.
-  let knownScopes = (() => { try { return JSON.parse(localStorage.getItem("duo:library-scopes")) || []; } catch { return []; } })();
+  let knownScopes = (() => { try { return JSON.parse(localStorage.getItem("gw:library-scopes")) || []; } catch { return []; } })();
   const scopeChips = () => [...document.querySelectorAll(".Root__nav-bar [aria-label='Filter options'] [data-encore-id=chip]")];
   function readScopes() {
     const chips = scopeChips();
@@ -907,7 +907,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       const labels = chips.map((c) => c.textContent.trim());
       if (labels.join() !== knownScopes.join()) {
         knownScopes = labels;
-        localStorage.setItem("duo:library-scopes", JSON.stringify(labels));
+        localStorage.setItem("gw:library-scopes", JSON.stringify(labels));
       }
     }
     return { scopes: knownScopes, selected: selected?.textContent.trim() || null };
@@ -931,20 +931,20 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     closeScopeMenu();
     const { scopes, selected } = readScopes();
     const menu = document.createElement("div");
-    menu.className = "duo-scope-menu";
+    menu.className = "gw-scope-menu";
     menu.setAttribute("role", "menu");
     const item = (label, value) => {
       const row = document.createElement("button");
-      row.className = "duo-scope-menu-item";
+      row.className = "gw-scope-menu-item";
       row.setAttribute("role", "menuitemradio");
       row.setAttribute("aria-checked", String(selected === value));
-      row.innerHTML = `<span class="duo-scope-menu-check">${selected === value ? "✓" : ""}</span><span>${label}</span>`;
+      row.innerHTML = `<span class="gw-scope-menu-check">${selected === value ? "✓" : ""}</span><span>${label}</span>`;
       row.addEventListener("click", () => { closeScopeMenu(); selectScope(value); });
       return row;
     };
     const heading = (text) => {
       const h = document.createElement("div");
-      h.className = "duo-scope-menu-heading";
+      h.className = "gw-scope-menu-heading";
       h.textContent = text;
       return h;
     };
@@ -953,13 +953,13 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (sort) {
       const current = sort.textContent.trim();
       const line = document.createElement("div");
-      line.className = "duo-scope-menu-separator";
+      line.className = "gw-scope-menu-separator";
       menu.append(line, heading("Sort By"), ...SORT_ORDERS.map((label) => {
         const row = document.createElement("button");
-        row.className = "duo-scope-menu-item";
+        row.className = "gw-scope-menu-item";
         row.setAttribute("role", "menuitemradio");
         row.setAttribute("aria-checked", String(current === label));
-        row.innerHTML = `<span class="duo-scope-menu-check">${current === label ? "✓" : ""}</span><span>${label}</span>`;
+        row.innerHTML = `<span class="gw-scope-menu-check">${current === label ? "✓" : ""}</span><span>${label}</span>`;
         row.addEventListener("click", () => { closeScopeMenu(); selectSort(sort, label); });
         return row;
       }));
@@ -967,11 +967,11 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const hide = document.querySelector(".Root__nav-bar button[aria-label='Collapse Your Library']");
     if (hide) {
       const line = document.createElement("div");
-      line.className = "duo-scope-menu-separator";
+      line.className = "gw-scope-menu-separator";
       const row = document.createElement("button");
-      row.className = "duo-scope-menu-item";
+      row.className = "gw-scope-menu-item";
       row.setAttribute("role", "menuitem");
-      row.innerHTML = `<span class="duo-scope-menu-check"></span><span>Hide Library</span>${loadFilters().macshortcuts ? '<span class="duo-scope-menu-shortcut">⌃⌘S</span>' : ""}`;
+      row.innerHTML = `<span class="gw-scope-menu-check"></span><span>Hide Library</span>${loadFilters().macshortcuts ? '<span class="gw-scope-menu-shortcut">⌃⌘S</span>' : ""}`;
       row.addEventListener("click", () => { closeScopeMenu(); hide.click(); });
       menu.append(line, row);
     }
@@ -988,7 +988,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   const SORT_ORDERS = ["Recents", "Recently added", "Alphabetical", "Creator"];
   // Picks an order in Spotify's own sort menu, which stays hidden while it's driven.
   async function selectSort(sort, label) {
-    root.classList.add("duo-sorting");
+    root.classList.add("gw-sorting");
     try {
       if (!document.getElementById("sort-and-view-picker")) sort.click();
       for (let i = 0; i < 20 && !document.getElementById("sort-and-view-picker"); i++) await new Promise((r) => setTimeout(r, 25));
@@ -997,13 +997,13 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       await new Promise((r) => setTimeout(r, 50));
       if (document.getElementById("sort-and-view-picker")) sort.click();
     } finally {
-      setTimeout(() => root.classList.remove("duo-sorting"), 150);
+      setTimeout(() => root.classList.remove("gw-sorting"), 150);
     }
   }
-  function closeOnOutside(e) { if (!e.target.closest(".duo-scope-menu")) closeScopeMenu(); }
+  function closeOnOutside(e) { if (!e.target.closest(".gw-scope-menu")) closeScopeMenu(); }
   function closeOnEscape(e) { if (e.key === "Escape") { e.stopPropagation(); closeScopeMenu(); } }
   function closeScopeMenu() {
-    document.querySelector(".duo-scope-menu")?.remove();
+    document.querySelector(".gw-scope-menu")?.remove();
     removeEventListener("pointerdown", closeOnOutside, true);
     removeEventListener("keydown", closeOnEscape, true);
   }
@@ -1012,37 +1012,37 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function syncFilterToken(selected) {
     const box = document.querySelector(".Root__nav-bar .x-filterBox-filterInputContainer");
     if (!box) return;
-    let token = box.querySelector(":scope > .duo-filter-token");
+    let token = box.querySelector(":scope > .gw-filter-token");
     const show = !!selected;
     if (!show) {
-      if (token) { token.remove(); box.style.removeProperty("--duo-token-width"); }
+      if (token) { token.remove(); box.style.removeProperty("--gw-token-width"); }
       return;
     }
     if (!token) {
       token = document.createElement("button");
-      token.className = "duo-filter-token";
-      token.innerHTML = '<span class="duo-filter-token-label"></span><span class="duo-filter-token-clear" aria-hidden="true">×</span>';
+      token.className = "gw-filter-token";
+      token.innerHTML = '<span class="gw-filter-token-label"></span><span class="gw-filter-token-clear" aria-hidden="true">×</span>';
       token.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); selectScope(null); });
       box.prepend(token);
     }
-    const labelEl = token.querySelector(".duo-filter-token-label");
+    const labelEl = token.querySelector(".gw-filter-token-label");
     if (labelEl.textContent !== selected) {
       labelEl.textContent = selected;
       token.setAttribute("aria-label", `Remove filter: ${selected}`);
       token.title = "Show everything";
     }
-    box.style.setProperty("--duo-token-width", `${token.offsetWidth}px`);
+    box.style.setProperty("--gw-token-width", `${token.offsetWidth}px`);
   }
 
   function addLibraryControls() {
     const header = document.querySelector(".Root__nav-bar .main-yourLibraryX-rootListHeader");
-    if (!root.classList.contains("duo-libraryheader-mac") || !header) return;
+    if (!root.classList.contains("gw-libraryheader-mac") || !header) return;
     const list = document.querySelector(".Root__nav-bar .main-yourLibraryX-libraryItemContainer > div");
-    if (list && !list.dataset.duoEdge) {
-      list.dataset.duoEdge = "1";
+    if (list && !list.dataset.gwEdge) {
+      list.dataset.gwEdge = "1";
       const sync = () => {
-        list.parentElement.toggleAttribute("data-duo-scrolled", list.scrollTop > 2);
-        root.toggleAttribute("data-duo-library-under", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+        list.parentElement.toggleAttribute("data-gw-scrolled", list.scrollTop > 2);
+        root.toggleAttribute("data-gw-library-under", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
       };
       new ResizeObserver(sync).observe(list);
       list.addEventListener("scroll", sync, { passive: true });
@@ -1053,13 +1053,13 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const { scopes, selected } = readScopes();
     // The filter button shares a capsule with New Playlist in the strip above the search field.
     const create = document.querySelector(".Root__nav-bar .main-yourLibraryX-headerContent button[aria-label=Create]");
-    let filter = document.querySelector(".Root__nav-bar .duo-library-filter");
+    let filter = document.querySelector(".Root__nav-bar .gw-library-filter");
     if (create && sort && (!filter || filter.nextElementSibling !== create)) {
       if (!filter) {
         filter = document.createElement("button");
-        filter.className = "duo-library-filter";
+        filter.className = "gw-library-filter";
         filter.innerHTML = FILTER_GLYPH;
-        filter.addEventListener("click", () => (document.querySelector(".duo-scope-menu") ? closeScopeMenu() : openScopeMenu(filter)));
+        filter.addEventListener("click", () => (document.querySelector(".gw-scope-menu") ? closeScopeMenu() : openScopeMenu(filter)));
       }
       create.before(filter);
     }
@@ -1078,14 +1078,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function tagPanelBars() {
     for (const aside of document.querySelectorAll(".Root__right-sidebar-expanded aside")) {
       // Spotify replaces the bar as the view re-renders, so look again whenever it's gone.
-      if (!aside.querySelector("[data-duo-panel-bar]")) {
+      if (!aside.querySelector("[data-gw-panel-bar]")) {
         const bar = [...aside.querySelectorAll("div")].find((e) => /scroll/.test(getComputedStyle(e).animationTimeline));
-        bar?.setAttribute("data-duo-panel-bar", "");
+        bar?.setAttribute("data-gw-panel-bar", "");
       }
-      if (!aside.hasAttribute("data-duo-bars")) {
-        aside.setAttribute("data-duo-bars", "");
+      if (!aside.hasAttribute("data-gw-bars")) {
+        aside.setAttribute("data-gw-bars", "");
         aside.addEventListener("scroll", (e) => {
-          aside.querySelector("[data-duo-panel-bar]")?.toggleAttribute("data-duo-scrolled", e.target.scrollTop > 2);
+          aside.querySelector("[data-gw-panel-bar]")?.toggleAttribute("data-gw-scrolled", e.target.scrollTop > 2);
         }, { capture: true, passive: true });
       }
     }
@@ -1094,16 +1094,16 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function addPanelButton() {
     const bar = document.querySelector(".main-actionButtons");
     if (!bar) return;
-    let button = bar.querySelector(".duo-panel-button");
+    let button = bar.querySelector(".gw-panel-button");
     if (!button) {
       button = document.createElement("button");
-      button.className = "duo-panel-button encore-internal-color-text-subdued";
+      button.className = "gw-panel-button encore-internal-color-text-subdued";
       button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.65" y="2.65" width="12.7" height="10.7" rx="2.35"/><path d="M10 3v10"/></svg>';
       button.addEventListener("click", () => {
         const panel = document.querySelector(".Root__right-sidebar");
         const open = panel?.querySelector(".Root__right-sidebar-expanded");
         const target = open
-          ? panel.querySelector(".Root__right-sidebar-expanded aside:not([data-duo-leaving]) :is(button[aria-label^='Hide'], button[aria-label='Close'])")
+          ? panel.querySelector(".Root__right-sidebar-expanded aside:not([data-gw-leaving]) :is(button[aria-label^='Hide'], button[aria-label='Close'])")
           : panel?.querySelector("button[aria-label='Show Now Playing view']");
         target?.click();
       });
@@ -1114,8 +1114,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const actions = [...bar.children].filter((e) => e !== button && getComputedStyle(e).display !== "none").length;
     const grouped = actions > 0 && !!document.querySelector(".spicetify-sc-scroller > div");
     const root = document.documentElement;
-    root.classList.toggle("duo-toolbar-grouped", grouped);
-    if (root.style.getPropertyValue("--duo-actions") !== String(actions)) root.style.setProperty("--duo-actions", actions);
+    root.classList.toggle("gw-toolbar-grouped", grouped);
+    if (root.style.getPropertyValue("--gw-actions") !== String(actions)) root.style.setProperty("--gw-actions", actions);
     const label = document.querySelector(".Root__right-sidebar-expanded") ? "Hide sidebar" : "Show Now Playing view";
     if (button.getAttribute("aria-label") !== label) {
       button.setAttribute("aria-label", label);
@@ -1145,7 +1145,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const on = loadFilters();
     if (!on.podcasts || !on.audiobooks || Date.now() - musicSelectedAt < 1000) return;
     const chips = [...document.querySelectorAll(".Root__main-view .e-101111-legacy-chip")];
-    const all = chips.find((c) => c.dataset.duoKind === "all");
+    const all = chips.find((c) => c.dataset.gwKind === "all");
     const music = chips.find((c) => c.textContent.trim() === "Music");
     if (all?.getAttribute("aria-checked") !== "true" || !music) return;
     musicSelectedAt = Date.now();
@@ -1153,39 +1153,39 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
 
   // Built from clones of Spotify's own section and switch so it matches the page around it.
-  // Window frame follows light and dark mode: Duo Appearance edits Spotify's app for it, so each change first explains what happens.
+  // Window frame follows light and dark mode: Glasswork Helper edits Spotify's app for it, so each change first explains what happens.
   const fetchWindow = () => fetch(`${ENDPOINT}/window`).then((r) => r.json()).catch(() => null);
   const postHelper = (path) => fetch(`${ENDPOINT}/${path}`, { method: "POST" }).catch(() => {});
   const fetchIcon = () => fetch(`${ENDPOINT}/icon`).then((r) => r.json()).catch(() => null);
-  const ICON_DETAIL = "Replaces Spotify's icon in the Dock and Finder with Duo's, which has light and dark versions. Turn it off to get Spotify's icon back.";
+  const ICON_DETAIL = "Replaces Spotify's icon in the Dock and Finder with Glasswork's, which has light and dark versions. Turn it off to get Spotify's icon back.";
   const BLOCKED = {
-    title: "macOS blocked Duo Appearance",
-    body: ["Duo Appearance needs permission to modify apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then try again."],
+    title: "macOS blocked Glasswork Helper",
+    body: ["Glasswork Helper needs permission to modify apps. Turn on Glasswork Helper in System Settings > Privacy & Security > App Management, then try again."],
     buttons: [{ label: "OK", value: "ok" }, { label: "Open App Management", value: "open", primary: true }],
   };
   const WINDOW_DETAIL = "Spotify's window frame and traffic-light buttons switch between light and dark with macOS, instead of always staying dark. Changes the Spotify app on this Mac.";
   const WINDOW_ON = {
     title: "Let Spotify's window frame follow light and dark mode?",
     body: [
-      "Spotify always draws its window frame and buttons dark, even in light mode. Duo Appearance can change one setting inside the Spotify app so they follow macOS's light and dark mode, like other apps.",
+      "Spotify always draws its window frame and buttons dark, even in light mode. Glasswork Helper can change one setting inside the Spotify app so they follow macOS's light and dark mode, like other apps.",
       "When you continue:",
       [
         "Spotify quits and reopens.",
-        "Duo Appearance edits the Spotify app, then signs it again on this Mac. macOS won't open an edited app without a new signature.",
+        "Glasswork Helper edits the Spotify app, then signs it again on this Mac. macOS won't open an edited app without a new signature.",
       ],
       "macOS may ask you to:",
       [
-        "Allow Duo Appearance to modify apps. If it's blocked, turn on Duo Appearance in System Settings > Privacy & Security > App Management, then turn this setting on again.",
+        "Allow Glasswork Helper to modify apps. If it's blocked, turn on Glasswork Helper in System Settings > Privacy & Security > App Management, then turn this setting on again.",
         "Let Spotify use your keychain the next time it opens. Enter your Mac password and click Always Allow.",
       ],
-      "After Spotify updates itself, Duo Appearance makes the change again. To undo it, turn this setting off.",
+      "After Spotify updates itself, Glasswork Helper makes the change again. To undo it, turn this setting off.",
     ],
     buttons: [{ label: "Cancel", value: "cancel" }, { label: "Continue", value: "continue", primary: true }],
   };
   const WINDOW_OFF = {
     title: "Stop following light and dark mode?",
     body: [
-      "Spotify quits and reopens with its window frame always dark again. Duo Appearance undoes its edit and signs Spotify again on this Mac.",
+      "Spotify quits and reopens with its window frame always dark again. Glasswork Helper undoes its edit and signs Spotify again on this Mac.",
       "Spotify keeps that signature until it updates or you reinstall it.",
     ],
     buttons: [{ label: "Cancel", value: "cancel" }, { label: "Turn Off", value: "continue", primary: true }],
@@ -1195,7 +1195,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   function showAlert({ title, body, buttons }) {
     return new Promise((resolve) => {
       const dialog = document.createElement("dialog");
-      dialog.className = "duo-alert";
+      dialog.className = "gw-alert";
       const heading = document.createElement("h2");
       heading.textContent = title;
       dialog.append(heading);
@@ -1209,11 +1209,11 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         }
       }
       const row = document.createElement("div");
-      row.className = "duo-alert-buttons";
+      row.className = "gw-alert-buttons";
       for (const { label, value, primary } of buttons) {
         const button = document.createElement("button");
         button.textContent = label;
-        if (primary) button.className = "duo-alert-primary";
+        if (primary) button.className = "gw-alert-primary";
         button.addEventListener("click", () => dialog.close(value));
         row.append(button);
       }
@@ -1221,7 +1221,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue); });
       document.body.append(dialog);
       dialog.showModal();
-      row.querySelector(".duo-alert-primary")?.focus();
+      row.querySelector(".gw-alert-primary")?.focus();
     });
   }
 
@@ -1232,9 +1232,9 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       postHelper("window/dismiss");
       const blocked = state.error === "permission";
       showAlert({
-        title: "Duo Appearance couldn't change Spotify",
+        title: "Glasswork Helper couldn't change Spotify",
         body: [blocked
-          ? "macOS blocked Duo Appearance from modifying apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then turn on Window frame follows light and dark mode again in Settings > Theme."
+          ? "macOS blocked Glasswork Helper from modifying apps. Turn on Glasswork Helper in System Settings > Privacy & Security > App Management, then turn on Window frame follows light and dark mode again in Settings > Theme."
           : `The change didn't go through (${state.error}), so Spotify is as it was.`],
         buttons: blocked
           ? [{ label: "OK", value: "ok" }, { label: "Open App Management", value: "open", primary: true }]
@@ -1245,14 +1245,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
 
   function addSettings() {
     const page = document.querySelector("[data-testid=settings-page]");
-    if (!page || page.querySelector("#duo-settings")) return;
+    if (!page || page.querySelector("#gw-settings")) return;
     const input = page.querySelector("[data-settings-row] input[type=checkbox]");
     const templateRow = input?.closest("[data-settings-row]");
     const templateSection = templateRow?.closest("[data-testid=settings-page] > div");
     const heading = templateSection?.querySelector("h2");
     if (!templateRow || !heading) return;
     const section = templateSection.cloneNode(false);
-    section.id = "duo-settings";
+    section.id = "gw-settings";
     const title = heading.cloneNode(false);
     title.textContent = "Theme";
     section.append(title);
@@ -1261,7 +1261,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       appearance: {
         label: "Appearance",
         options: [
-          ["auto", systemMode || !scheme.matches ? "Automatic" : "Automatic (needs the Duo Appearance helper)"],
+          ["auto", systemMode || !scheme.matches ? "Automatic" : "Automatic (needs the Glasswork Helper helper)"],
           ["light", "Light"],
           ["dark", "Dark"],
         ],
@@ -1274,7 +1274,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         label, options, details,
         value: () => look(key),
         set: (value) => {
-          localStorage.setItem(`duo:${key}`, value);
+          localStorage.setItem(`gw:${key}`, value);
           applyLooks();
           // Style decides which options the section shows.
           if (key === "style") { section.remove(); addSettings(); }
@@ -1287,10 +1287,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       const row = selectRow.cloneNode(true);
       const name = row.querySelector("label");
       name.textContent = picker.label;
-      name.id = `duo-${key}-label`;
+      name.id = `gw-${key}-label`;
       name.classList.replace("encore-internal-color-text-subdued", "encore-internal-color-text-base");
       const select = row.querySelector("select");
-      select.id = `duo-${key}`;
+      select.id = `gw-${key}`;
       select.setAttribute("aria-labelledby", name.id);
       select.replaceChildren(...picker.options.map(([value, label]) => new Option(label, value)));
       select.value = picker.value();
@@ -1299,7 +1299,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         const text = name.parentElement;
         text.className = templateRow.children[0].className;
         const detail = templateRow.children[0].children[1].cloneNode(false);
-        detail.id = `duo-${key}-detail`;
+        detail.id = `gw-${key}-detail`;
         detail.textContent = picker.details[picker.value()];
         text.append(detail);
       }
@@ -1313,10 +1313,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       [...text.children].slice(2).forEach((el) => el.remove());
       name.textContent = label;
       name.classList.replace("encore-internal-color-text-subdued", "encore-internal-color-text-base");
-      name.id = `duo-filter-${key}-label`;
+      name.id = `gw-filter-${key}-label`;
       description.textContent = detail;
       const box = control.querySelector("input");
-      box.id = `duo-filter-${key}`;
+      box.id = `gw-filter-${key}`;
       box.setAttribute("aria-labelledby", name.id);
       return { row, box, description };
     };
@@ -1338,12 +1338,12 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       box.disabled = true;
       const sync = (changed) => fetchIcon().then((state) => {
         if (!state) {
-          description.textContent = `${ICON_DETAIL} Needs Duo Appearance, which the installer adds.`;
+          description.textContent = `${ICON_DETAIL} Needs Glasswork Helper, which the installer adds.`;
           return;
         }
         box.checked = state.enabled;
         box.disabled = !state.available;
-        description.textContent = state.available ? ICON_DETAIL : `${ICON_DETAIL} Reinstall Duo Appearance to add the icon.`;
+        description.textContent = state.available ? ICON_DETAIL : `${ICON_DETAIL} Reinstall Glasswork Helper to add the icon.`;
         if (changed && state.error === "permission") showAlert(BLOCKED).then((answer) => { if (answer === "open") postHelper("open-app-management"); });
       });
       sync();
@@ -1360,7 +1360,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       box.disabled = true;
       const sync = () => fetchWindow().then((state) => {
         if (!state) {
-          description.textContent = `${WINDOW_DETAIL} Needs Duo Appearance, which the installer adds.`;
+          description.textContent = `${WINDOW_DETAIL} Needs Glasswork Helper, which the installer adds.`;
           return;
         }
         box.checked = state.enabled;
@@ -1387,7 +1387,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         continue;
       }
       const subheading = document.createElement("h3");
-      subheading.className = "e-101111-text encore-text-body-small-bold encore-internal-color-text-subdued duo-settings-group";
+      subheading.className = "e-101111-text encore-text-body-small-bold encore-internal-color-text-subdued gw-settings-group";
       subheading.textContent = group.title;
       section.append(subheading);
       for (const key of group.items) {
@@ -1412,10 +1412,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // dark frame. In light mode, solid gray dots sit underneath; the active lights are opaque and cover them.
   function addTrafficLightBacking() {
     const backing = document.createElement("div");
-    backing.id = "duo-traffic-lights";
+    backing.id = "gw-traffic-lights";
     backing.innerHTML = "<span></span><span></span><span></span>";
     document.body.append(backing);
-    const fit = () => root.classList.toggle("duo-fullscreen", innerHeight >= screen.height);
+    const fit = () => root.classList.toggle("gw-fullscreen", innerHeight >= screen.height);
     addEventListener("resize", fit);
     fit();
   }

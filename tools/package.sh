@@ -1,11 +1,11 @@
 #!/bin/zsh
-# Packages a release: everything an install needs, with Duo Appearance already built, as dist/duo.tar.gz.
+# Packages a release: everything an install needs, with Glasswork Helper already built, as dist/glasswork.tar.gz.
 # Usage: tools/package.sh              packages the last commit (what a tagged release contains)
 #        tools/package.sh --worktree   packages the working tree, uncommitted changes included, for testing
 # Run helper/build.sh first.
 set -euo pipefail
 root=${0:A:h:h}
-[[ -x "$root/helper/duo-appearance" ]] || { echo "Run helper/build.sh first." >&2; exit 1; }
+[[ -x "$root/helper/glasswork-helper" ]] || { echo "Run helper/build.sh first." >&2; exit 1; }
 stage=$(mktemp -d)
 tree=HEAD
 if [[ ${1:-} == --worktree ]]; then
@@ -15,9 +15,9 @@ if [[ ${1:-} == --worktree ]]; then
   tree=$(GIT_INDEX_FILE=$index git -C "$root" write-tree)
   rm -f "$index"
 fi
-git -C "$root" archive --format=tar --prefix=duo/ "$tree" | tar -x -C "$stage"
-cp "$root/helper/duo-appearance" "$stage/duo/helper/"
+git -C "$root" archive --format=tar --prefix=glasswork/ "$tree" | tar -x -C "$stage"
+cp "$root/helper/glasswork-helper" "$stage/glasswork/helper/"
 mkdir -p "$root/dist"
-tar -czf "$root/dist/duo.tar.gz" -C "$stage" duo
+tar -czf "$root/dist/glasswork.tar.gz" -C "$stage" glasswork
 rm -rf "$stage"
-echo "Packaged $root/dist/duo.tar.gz"
+echo "Packaged $root/dist/glasswork.tar.gz"
