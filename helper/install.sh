@@ -21,14 +21,16 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$HOME/Library/LaunchAgents"
 swiftc -O "$here/DuoAppearance.swift" -o "$app/Contents/MacOS/duo-appearance"
 
-# The icon the helper restores after Spotify updates.
-icon=$(mktemp -d)
-xcrun actool "$here/../icon/AppIcon.icon" --compile "$icon" --platform macosx --minimum-deployment-target 11.0 \
-  --app-icon AppIcon --output-partial-info-plist "$icon/partial.plist" >/dev/null
-mkdir -p "$app/Contents/Resources"
-cp "$icon/Assets.car" "$app/Contents/Resources/SpotifyAssets.car"
-cp "$icon/AppIcon.icns" "$app/Contents/Resources/SpotifyIcon.icns"
-rm -rf "$icon"
+# The icon the helper restores after Spotify updates, only when icon/install.sh has put it in place.
+if [[ -f "$HOME/Library/Application Support/Duo/original-icon/Assets.car" ]] && xcrun -f actool >/dev/null 2>&1; then
+  icon=$(mktemp -d)
+  xcrun actool "$here/../icon/AppIcon.icon" --compile "$icon" --platform macosx --minimum-deployment-target 11.0 \
+    --app-icon AppIcon --output-partial-info-plist "$icon/partial.plist" >/dev/null
+  mkdir -p "$app/Contents/Resources"
+  cp "$icon/Assets.car" "$app/Contents/Resources/SpotifyAssets.car"
+  cp "$icon/AppIcon.icns" "$app/Contents/Resources/SpotifyIcon.icns"
+  rm -rf "$icon"
+fi
 
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

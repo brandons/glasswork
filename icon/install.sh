@@ -9,7 +9,9 @@ res=/Applications/Spotify.app/Contents/Resources
 backup="$HOME/Library/Application Support/Duo/original-icon"
 
 if [[ "${1:-}" == "restore" ]]; then
+  [[ -f "$backup/Assets.car" ]] || { echo "No saved Spotify icon to restore."; exit 0; }
   cp "$backup/Assets.car" "$backup/AppIcon.icns" "$res/"
+  rm -rf "$backup"
 else
   [[ -f "$backup/Assets.car" ]] || { mkdir -p "$backup"; cp -p "$res/Assets.car" "$res/AppIcon.icns" "$backup/"; }
   out=$(mktemp -d)
@@ -22,6 +24,4 @@ touch /Applications/Spotify.app
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Spotify.app
 rm -rf "$(getconf DARWIN_USER_CACHE_DIR)com.apple.dock.iconcache"
 killall Dock
-# Changing resources breaks Spotify's signature seal; sign it again with the user's certificate.
-identity=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application|Apple Development/ { print $2; exit }')
-codesign --force --sign "${identity:--}" /Applications/Spotify.app
+# Only resources change, so Spotify isn't signed again: it opens with them as it does with Spicetify's changes.
