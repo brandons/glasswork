@@ -2809,3 +2809,30 @@ html .duo-alert-buttons button.duo-alert-primary {
   outline-offset: 1px;
 }
 
+/* Toolbar hover, measured on Finder in macOS 26: the glass under the pointer brightens at once, with no
+   grow or fade. A single button lights up whole; in a capsule of several, only a circle around the hovered
+   one, inset from the capsule's edge. */
+html.duo-toolbar-mac .Root__globalNav :is(.main-globalNav-historyButtons, .spicetify-sc-scroller > div, .main-actionButtons) button,
+html.duo-toolbar-mac .Root__globalNav :is(.main-globalNav-historyButtons, .spicetify-sc-scroller > div, .main-actionButtons) button > span,
+html.duo-toolbar-mac .main-globalNav-searchContainer > button[aria-label=Home] {
+  transition: none !important;
+  transform: none !important;
+}
+html.duo-toolbar-mac .main-globalNav-searchContainer > button[aria-label=Home]:hover,
+html.duo-toolbar-mac.duo-searchfield-right:not(.duo-toolbar-grouped) .main-actionButtons > button:hover,
+html.duo-toolbar-mac.duo-searchfield-right .main-actionButtons > button.duo-panel-button:hover {
+  background: var(--duo-glass) !important;
+  box-shadow: inset 0 0 0 100px var(--duo-glass-hover), var(--duo-glass-edge) !important;
+}
+html.duo-toolbar-mac .spicetify-sc-scroller > div button:hover:not([disabled]),
+html.duo-toolbar-mac.duo-searchfield-right.duo-toolbar-grouped .main-actionButtons > button:not(.duo-panel-button):hover {
+  background: radial-gradient(circle 15px, var(--duo-glass-hover) 14.5px, transparent 15px) !important;
+}
+html.duo-toolbar-mac .main-globalNav-historyButtons button > span {
+  width: 30px;
+  height: 30px;
+}
+html.duo-toolbar-mac .Root__globalNav .main-globalNav-historyButtons > button:hover:not([disabled]) {
+  background: transparent !important;
+}
+
