@@ -2916,3 +2916,28 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes :is(.playlist-playli
   margin-left: calc(-1 * var(--duo-page-inset, 0px));
   width: calc(100% + var(--duo-page-inset, 0px) + var(--duo-panel-width, 0px)) !important;
 }
+
+/* Docked player with the Mac style: a full-width bar of the same material as the page's title bar, with the
+   page running on underneath it, as it does under the floating player. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating) .Root__main-view {
+  grid-row-end: now-playing-bar-end !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating) .Root__now-playing-bar {
+  z-index: 6;
+  background: rgba(246, 246, 246, 0.72) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating):not(.duo-light) .Root__now-playing-bar {
+  background: rgba(36, 36, 38, 0.62) !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating) .main-nowPlayingBar-container {
+  background: transparent !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating) .Root__main-view .main-view-container__scroll-node-child {
+  height: auto !important;
+  padding-bottom: 89px;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating) .Root__main-view .os-scrollbar-vertical {
+  bottom: 89px !important;
+}
