@@ -1856,6 +1856,11 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container
   left: calc(8px + var(--duo-page-inset, 0px)) !important;
   right: calc(8px + var(--duo-panel-width, 0px)) !important;
 }
+/* Spotify's empty overlay layers reach 8px past each side, into a window margin that panes don't have;
+   the window itself must never scroll sideways to show them. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__top-container {
+  overflow-x: clip;
+}
 /* Page backgrounds that reach under the sidebars must never make the page itself scroll sideways. */
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node [data-overlayscrollbars-viewport] {
   overflow-x: hidden !important;
