@@ -429,6 +429,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const collapsed = nav.querySelector("button[aria-label='Open Your Library']") ? true
       : nav.querySelector("button[aria-label='Collapse Your Library']") ? false : r.width < 120;
     if (collapsed !== root.classList.contains("gw-sidebar-collapsed")) root.classList.toggle("gw-sidebar-collapsed", collapsed);
+    requestAnimationFrame(fitSearch);
   }
   let observedNav = null;
   const navObserver = new ResizeObserver(placeAccount);
@@ -448,6 +449,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const open = panel?.querySelector(".Root__right-sidebar-expanded");
     const width = `${open ? Math.round(panel.getBoundingClientRect().width) : 0}px`;
     if (root.style.getPropertyValue("--gw-panel-width") !== width) root.style.setProperty("--gw-panel-width", width);
+    requestAnimationFrame(fitSearch);
   }
   const panelObserver = new ResizeObserver(syncPanelWidth);
   const panelMutations = new MutationObserver(() => { syncPanelWidth(); syncPanelMotion(); });
@@ -1119,6 +1121,29 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const label = document.querySelector(".Root__right-sidebar-expanded") ? "Hide sidebar" : "Show Now Playing view";
     if (button.getAttribute("aria-label") !== label) {
       button.setAttribute("aria-label", label);
+    }
+    fitSearch();
+  }
+
+  // The search field is centered over the page, but in a narrow window that would put it over the
+  // buttons by Home. Measure the free stretch between those and the buttons at the right; user.css
+  // keeps the field inside it, sliding it right and then narrowing it as the window shrinks.
+  function fitSearch() {
+    const root = document.documentElement;
+    const nav = document.querySelector(".Root__globalNav");
+    const field = nav?.querySelector(".main-globalNav-searchInputSection");
+    if (!field || !root.classList.contains("gw-toolbar-mac")) return;
+    const origin = (field.offsetParent || nav).getBoundingClientRect().left;
+    const edges = (selector) => [...nav.querySelectorAll(selector)]
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.top < 60);
+    const left = edges(".main-globalNav-historyButtons, .main-globalNav-searchContainer > button[aria-label=Home], .custom-navlinks-scrollable_container, .main-actionButtons > :not(.gw-panel-button)");
+    const right = edges(".gw-panel-button, [data-testid=user-widget-link]");
+    if (!left.length) return;
+    const from = Math.round(Math.max(...left.map((r) => r.right)) - origin + 12);
+    const to = Math.round((right.length ? Math.min(...right.map((r) => r.left)) : nav.getBoundingClientRect().right - 14) - origin - 12);
+    for (const [name, value] of [["--gw-search-from", from], ["--gw-search-to", to]]) {
+      if (root.style.getPropertyValue(name) !== `${value}px`) root.style.setProperty(name, `${value}px`);
     }
   }
 

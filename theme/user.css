@@ -1741,16 +1741,30 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar :i
 html.gw-layout-panes .Root__right-sidebar-fauxMainViewEnd {
   display: none !important;
 }
+/* Centered over the page, but kept between the buttons by Home and those at the right
+   (--gw-search-from and --gw-search-to, from theme.js): it slides right first, then narrows. */
 html.gw-toolbar-mac.gw-searchfield-right .main-globalNav-searchInputSection {
+  --gw-search-room: calc(var(--gw-search-to, 100vw) - var(--gw-search-from, 0px));
+  --gw-search-width: max(36px, min(clamp(200px, 28vw, 360px), var(--gw-search-room)));
   position: absolute !important;
   top: 14px;
-  left: calc(var(--gw-content-left) + (100% - var(--gw-content-left) - 14px) / 2);
-  transform: translateX(-50%);
-  width: clamp(200px, 28vw, 360px);
-  transition: width 0.2s ease;
+  width: var(--gw-search-width);
+  left: max(var(--gw-search-from, 0px), min(
+    calc(var(--gw-content-left) + (100% - var(--gw-content-left) - 14px - var(--gw-search-width)) / 2),
+    calc(var(--gw-search-to, 100vw) - var(--gw-search-width))));
+  transition: width 0.2s ease, left 0.2s ease;
 }
 html.gw-toolbar-mac.gw-searchfield-right .main-globalNav-searchInputSection:focus-within {
-  width: clamp(240px, 34vw, 440px);
+  --gw-search-width: max(36px, min(clamp(240px, 34vw, 440px), var(--gw-search-room)));
+}
+/* Squeezed that far, the field keeps only its magnifier and text; Browse would sit on the text. */
+html.gw-toolbar-mac.gw-searchfield-right .main-globalNav-searchInputSection {
+  container-type: inline-size;
+}
+@container (max-width: 180px) {
+  html.gw-toolbar-mac.gw-searchfield-right .main-globalNav-searchInputSection button[aria-label=Browse] {
+    display: none !important;
+  }
 }
 html.gw-toolbar-mac.gw-searchfield-right .main-topBar-topbarContentRight > button[data-testid=user-widget-link] { order: 6; }
 /* Spotify collapses its search to an icon (searchInputCollapsed) when it thinks there's no room, and
