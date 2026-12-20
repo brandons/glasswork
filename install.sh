@@ -4,8 +4,23 @@
 #        ./install.sh --helper --icon --window installs everything without asking
 #        ./install.sh --theme-only             theme only, no questions
 set -euo pipefail
+repo=${DUO_REPO:-brandons/duo}
 here=${0:A:h}
-spotify=/Applications/Spotify.app
+
+# Run on its own (curl -fsSL .../install.sh | zsh), it downloads the latest release into Application
+# Support and runs the installer there, reading answers from the keyboard rather than the pipe.
+if [[ ! -f ${0:A} || ! -d $here/theme ]]; then
+  dest="$HOME/Library/Application Support/Duo/app"
+  print -P "%B==>%b Downloading the latest Duo"
+  tmp=$(mktemp -d)
+  curl -fsSL "${DUO_DOWNLOAD:-https://github.com/$repo/releases/latest/download/duo.tar.gz}" | tar -xz -C "$tmp"
+  mkdir -p "${dest:h}"
+  rm -rf "$dest"
+  mv "$tmp/duo" "$dest"
+  rm -rf "$tmp"
+  if { : </dev/tty; } 2>/dev/null; then exec zsh "$dest/install.sh" "$@" </dev/tty; else exec zsh "$dest/install.sh" "$@"; fi
+fi
+spotify=${DUO_SPOTIFY:-/Applications/Spotify.app}
 want_helper="" want_icon="" want_window=""
 for arg in "$@"; do
   case $arg in
@@ -64,11 +79,11 @@ if [[ -z $want_helper ]]; then
   print "  - puts Duo back automatically after Spotify updates itself (otherwise you run 'spicetify backup apply')"
   print "  - makes the two options below possible"
   print "macOS may ask you to allow it to modify apps, because Spotify's updates replace the app."
-  print "Needs the Xcode Command Line Tools (xcode-select --install)."
+  [[ -x $here/helper/duo-appearance ]] || print "Needs the Xcode Command Line Tools (xcode-select --install)."
   ask "Install Duo Appearance?" && want_helper=yes || want_helper=no
 fi
 if [[ $want_helper == yes ]]; then
-  if xcode-select -p >/dev/null 2>&1; then
+  if [[ -x $here/helper/duo-appearance ]] || xcode-select -p >/dev/null 2>&1; then
     say "Installing Duo Appearance"
     "$here/helper/install.sh"
   else
@@ -110,4 +125,4 @@ fi
 
 print
 say "Done. In Spotify, open Settings > Theme to choose the Mac or Spotify style and change any of these options."
-print "Keep this folder where it is: Spicetify loads the theme from it. To update later, run ./update.sh."
+print "To update later, run: zsh \"$here/update.sh\""

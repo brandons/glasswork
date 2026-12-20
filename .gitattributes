@@ -1,0 +1,3 @@
+# Left out of release packages (tools/package.sh): development tools and the workflow.
+/tools export-ignore
+/.github export-ignore

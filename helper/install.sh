@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds "Duo Appearance.app" (a background helper) and runs it at login.
+# Installs "Duo Appearance.app" (a background helper) and runs it at login.
 # It serves the system appearance to the theme and restores the theme and icon after Spotify updates.
 # Usage: install.sh            install or update
 #        install.sh uninstall  remove the helper
@@ -19,7 +19,12 @@ fi
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$HOME/Library/LaunchAgents"
-swiftc -O "$here/DuoAppearance.swift" -o "$app/Contents/MacOS/duo-appearance"
+# Releases include the program already built (helper/build.sh); a clone of the repository compiles it here.
+if [[ -x "$here/duo-appearance" ]]; then
+  cp "$here/duo-appearance" "$app/Contents/MacOS/duo-appearance"
+else
+  swiftc -O "$here/DuoAppearance.swift" -o "$app/Contents/MacOS/duo-appearance"
+fi
 
 # Duo's app icon, which the helper installs when Settings > Theme > App icon is on. It's compiled ahead of
 # time (icon/build.sh), so no Xcode is needed here.

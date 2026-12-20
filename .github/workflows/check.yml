@@ -1,0 +1,14 @@
+# Runs tools/check.sh on every push and pull request: syntax, the helper build, the release package,
+# and install and update from that package.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: tools/check.sh

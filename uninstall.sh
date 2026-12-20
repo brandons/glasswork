@@ -27,5 +27,8 @@ fi
 themes="$HOME/.config/spicetify/Themes"
 [[ -L "$themes/Duo" ]] && rm "$themes/Duo"
 
+# An install from a release lives in Application Support; a clone of the repository is left alone.
+[[ $here == "$support/app" ]] && rm -rf "$here"
+
 echo "Duo is removed. Spotify is back to its own look."
 echo "For a copy of Spotify with Apple's original signature, reinstall it from https://www.spotify.com/download"
