@@ -2237,14 +2237,15 @@ html:not(.gw-light) .gw-scope-menu {
   opacity: 0.12;
 }
 
-/* Rows: Messages' type. A 13pt semibold title over a 12pt secondary line, beside the large artwork. */
+/* Rows: a 15pt semibold title over a 13pt secondary line, the macOS Large sidebar size, in step with the
+   large artwork. */
 html.gw-libraryheader-mac:not(.gw-compact-library) .main-yourLibraryX-listItem [id^=listrow-title] {
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
 }
 html.gw-libraryheader-mac:not(.gw-compact-library) .main-yourLibraryX-listItem [id^=listrow-subtitle],
 html.gw-libraryheader-mac:not(.gw-compact-library) .main-yourLibraryX-listItem [id^=listrow-subtitle] * {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 /* The toolbar spans the window, over the sidebar's strip. Its empty space lets clicks through to the
