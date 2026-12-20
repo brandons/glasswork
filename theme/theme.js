@@ -896,16 +896,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
 
   // Library header: Mac. Spotify's type chips (Playlists, Albums, Artists, ...) and its sort orders
-  // become one menu beside the search field, as in Mail, or with Compact library on, rows under a "Library" heading,
-  // as in Music. Both drive Spotify's own chips, so its filtering is unchanged.
-  const SCOPE_ICONS = {
-    Playlists: '<path d="M2.5 4h8M2.5 7.5h8M2.5 11h4.5"/><circle cx="11.5" cy="11.5" r="1.6"/><path d="M13.1 11.5V5.2l1.4-.5"/>',
-    Albums: '<rect x="2.5" y="4.5" width="9" height="9" rx="1.6"/><path d="M4.5 2.5h7a2 2 0 0 1 2 2v7"/><circle cx="7" cy="9" r="1.4"/>',
-    Artists: '<rect x="6" y="1.8" width="4" height="7" rx="2"/><path d="M4 7.2a4 4 0 0 0 8 0M8 11.2v3"/>',
-    "Podcasts & Shows": '<circle cx="8" cy="6.5" r="2"/><path d="M4.6 10.2a4.8 4.8 0 1 1 6.8 0M8 9.5v4.5"/>',
-    Downloaded: '<circle cx="8" cy="8" r="6"/><path d="M8 4.8v6M5.6 8.6 8 11l2.4-2.4"/>',
-  };
-  const scopeIcon = (label) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCOPE_ICONS[label] || '<path d="M3 4.5h10M3 8h10M3 11.5h10"/>'}</svg>`;
+  // become one menu beside the search field, as in Mail. It drives Spotify's own chips, so its filtering is unchanged.
   let knownScopes = (() => { try { return JSON.parse(localStorage.getItem("duo:library-scopes")) || []; } catch { return []; } })();
   const scopeChips = () => [...document.querySelectorAll(".Root__nav-bar [aria-label='Filter options'] [data-encore-id=chip]")];
   function readScopes() {
@@ -958,7 +949,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     };
     menu.append(heading("Show"), item("Everything", null), ...scopes.map((label) => item(label, label)));
     const sort = document.querySelector(".Root__nav-bar button[aria-controls=sort-and-view-picker]");
-    if (sort && !root.classList.contains("duo-compact-library")) {
+    if (sort) {
       const current = sort.textContent.trim();
       const line = document.createElement("div");
       line.className = "duo-scope-menu-separator";
@@ -1021,7 +1012,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const box = document.querySelector(".Root__nav-bar .x-filterBox-filterInputContainer");
     if (!box) return;
     let token = box.querySelector(":scope > .duo-filter-token");
-    const show = selected && !root.classList.contains("duo-compact-library");
+    const show = !!selected;
     if (!show) {
       if (token) { token.remove(); box.style.removeProperty("--duo-token-width"); }
       return;
@@ -1077,29 +1068,6 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       if (filter.getAttribute("aria-label") !== label) filter.setAttribute("aria-label", label);
     }
     syncFilterToken(selected);
-    let sources = header.parentElement.querySelector(":scope > .duo-library-sources");
-    if (!sources) {
-      sources = document.createElement("div");
-      sources.className = "duo-library-sources";
-      header.after(sources);
-    }
-    const key = scopes.join("|") + "#" + selected;
-    if (sources.dataset.key !== key) {
-      sources.dataset.key = key;
-      sources.replaceChildren();
-      const heading = document.createElement("h2");
-      heading.textContent = "Library";
-      sources.append(heading);
-      for (const label of scopes) {
-        const b = document.createElement("button");
-        b.className = "duo-library-source";
-        b.toggleAttribute("data-selected", selected === label);
-        b.setAttribute("aria-pressed", String(selected === label));
-        b.innerHTML = `${scopeIcon(label)}<span>${label}</span>`;
-        b.addEventListener("click", () => selectScope(selected === label ? null : label));
-        sources.append(b);
-      }
-    }
   }
 
   // One toolbar button shows and hides the right panel, like an inspector toggle: at the toolbar's

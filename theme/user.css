@@ -2129,11 +2129,10 @@ html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-pane
 }
 
 /* Search, filter and sort on one row. */
-.duo-library-filter,
-.duo-library-sources {
+.duo-library-filter {
   display: none;
 }
-html.duo-libraryheader-mac:not(.duo-sidebar-collapsed):not(.duo-compact-library) .duo-library-filter {
+html.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .duo-library-filter {
   display: flex;
   flex: none;
   align-items: center;
@@ -2236,47 +2235,6 @@ html:not(.duo-light) .duo-scope-menu {
   margin: 5px 10px;
   background: currentColor;
   opacity: 0.12;
-}
-
-/* Compact library: Music's sidebar. The types are rows under a "Library" heading. */
-html.duo-libraryheader-mac.duo-compact-library:not(.duo-sidebar-collapsed) .duo-library-filter {
-  display: none;
-}
-html.duo-libraryheader-mac.duo-compact-library:not(.duo-sidebar-collapsed) .duo-library-sources {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 4px 10px 8px;
-}
-.duo-library-sources h2 {
-  margin: 6px 8px 4px;
-  color: var(--text-subdued);
-  font-size: 11px;
-  font-weight: 600;
-}
-.duo-library-source {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-base);
-  font-size: 13px;
-  text-align: left;
-  cursor: default;
-}
-.duo-library-source svg {
-  color: AccentColor;
-}
-.duo-library-source:hover {
-  background: var(--duo-scope-hover);
-}
-.duo-library-source[data-selected] {
-  background: var(--duo-scope-selected);
-  font-weight: 500;
 }
 
 /* Rows: Messages' type. A 13pt semibold title over a 12pt secondary line, beside the large artwork. */
@@ -2536,11 +2494,11 @@ html.duo-toolbar-mac.duo-sidebar-collapsed .Root__nav-bar button[aria-label=Crea
 
 /* Default layout: one menu button beside the search field holds both the type filter and the sort
    order. Spotify's sort button stays under it, invisible, so its menu can be driven from there. */
-html.duo-libraryheader-mac:not(.duo-sidebar-collapsed):not(.duo-compact-library) .main-yourLibraryX-rootListHeader > div {
+html.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-rootListHeader > div {
   position: relative;
 }
-html.duo-libraryheader-mac:not(.duo-sidebar-collapsed):not(.duo-compact-library) .main-yourLibraryX-rootListHeader > div > :has(button[aria-controls=sort-and-view-picker]):not(:has(.duo-library-filter)),
-html.duo-libraryheader-mac:not(.duo-sidebar-collapsed):not(.duo-compact-library) .main-yourLibraryX-rootListHeader > div > button[aria-controls=sort-and-view-picker] {
+html.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-rootListHeader > div > :has(button[aria-controls=sort-and-view-picker]):not(:has(.duo-library-filter)),
+html.duo-libraryheader-mac:not(.duo-sidebar-collapsed) .main-yourLibraryX-rootListHeader > div > button[aria-controls=sort-and-view-picker] {
   position: absolute !important;
   right: 10px;
   top: 7px;
@@ -2697,7 +2655,7 @@ html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-pane
 html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent > div > :is(button[aria-label=Create], .duo-library-filter):hover {
   background: var(--duo-glass-hover) !important;
 }
-html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-sidebar-collapsed):not(.duo-compact-library) .main-yourLibraryX-headerContent .duo-library-filter::after {
+html.duo-libraryheader-mac.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-sidebar-collapsed) .main-yourLibraryX-headerContent .duo-library-filter::after {
   content: "";
   position: absolute;
   right: 0;
