@@ -1,4 +1,4 @@
-// usage: node cdp.mjs eval "<js>" | shot out.png | click x y
+// usage: node cdp.mjs eval "<js>" | shot out.png | click x y | hover x y
 const [cmd, arg] = process.argv.slice(2);
 const list = await (await fetch('http://localhost:9222/json/list')).json();
 const page = process.env.TARGET ? list.find(p => p.title.includes(process.env.TARGET)) : list.find(p => p.url.includes('xpui'));
@@ -21,6 +21,10 @@ if (cmd === 'eval') {
   const r = await send('Page.captureScreenshot', {format: 'png'});
   (await import('fs')).writeFileSync(process.argv[4], Buffer.from(r.result.data, 'base64'));
   console.log('saved', process.argv[4]);
+}
+else if (cmd === 'hover') {
+  await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: Number(arg), y: Number(process.argv[4])});
+  console.log('hovered', arg, process.argv[4]);
 }
 else if (cmd === 'click') {
   // A real mouse click through Chromium's input pipeline (hit testing, pointer-events), in CSS pixels.
