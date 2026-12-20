@@ -43,10 +43,10 @@ To skip the questions, use `./install.sh --theme-only`, or `./install.sh --helpe
 
 Keep the folder where you cloned it: Spicetify loads the theme from there.
 
-### Light window frame (optional)
+### Window frame follows light and dark mode (optional)
 
 Spotify always draws its window frame and traffic-light buttons dark, even in light mode. With Duo
-Appearance installed, **Settings > Theme > Light window frame** fixes that by renaming one setting
+Appearance installed, **Settings > Theme > Window frame follows light and dark mode** fixes that by renaming one setting
 inside Spotify's program. Before it changes anything, it explains what will happen:
 
 - Spotify quits and reopens.
@@ -86,13 +86,13 @@ cd ~/Duo
 ./uninstall.sh
 ```
 
-This removes Duo Appearance, restores Spotify's icon, undoes Light window frame, and removes the theme. Spicetify stays
+This removes Duo Appearance, restores Spotify's icon, undoes the window frame change, and removes the theme. Spicetify stays
 installed; remove it with `brew uninstall spicetify-cli` or `rm -rf ~/.spicetify`. For a copy of Spotify
 with its original signature, reinstall it from spotify.com.
 
 ## Notes
 
-- Only Light window frame signs Spotify again. That can make Spotify ask once for access to its
+- Only the window frame option signs Spotify again. That can make Spotify ask once for access to its
   keychain item. With an Apple Development or Developer ID certificate on your Mac, Duo signs with it,
   which keeps that access across Spotify updates; without one, it uses an ad-hoc signature.
 - Duo is tested with Spotify 1.3.14 and Spicetify 2.46.7. Spotify changes its app often, so a new

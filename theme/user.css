@@ -2727,7 +2727,7 @@ html.duo-remote-button .main-nowPlayingBar-container:has(> :not(.main-nowPlaying
   --text-subdued: var(--essential-bright-accent);
 }
 
-/* Alerts the theme raises itself (Light window frame): a macOS alert sheet with capsule buttons. */
+/* Alerts the theme raises itself (the window frame option): a macOS alert sheet with capsule buttons. */
 dialog.duo-alert {
   width: 420px;
   max-width: calc(100vw - 48px);

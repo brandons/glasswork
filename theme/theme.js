@@ -1153,7 +1153,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
 
   // Built from clones of Spotify's own section and switch so it matches the page around it.
-  // Light window frame: Duo Appearance edits Spotify's app for it, so each change first explains what happens.
+  // Window frame follows light and dark mode: Duo Appearance edits Spotify's app for it, so each change first explains what happens.
   const fetchWindow = () => fetch(`${ENDPOINT}/window`).then((r) => r.json()).catch(() => null);
   const postHelper = (path) => fetch(`${ENDPOINT}/${path}`, { method: "POST" }).catch(() => {});
   const fetchIcon = () => fetch(`${ENDPOINT}/icon`).then((r) => r.json()).catch(() => null);
@@ -1163,11 +1163,11 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     body: ["Duo Appearance needs permission to modify apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then try again."],
     buttons: [{ label: "OK", value: "ok" }, { label: "Open App Management", value: "open", primary: true }],
   };
-  const WINDOW_DETAIL = "Spotify's window frame and buttons follow light mode instead of staying dark. Changes the Spotify app on this Mac.";
+  const WINDOW_DETAIL = "Spotify's window frame and traffic-light buttons switch between light and dark with macOS, instead of always staying dark. Changes the Spotify app on this Mac.";
   const WINDOW_ON = {
-    title: "Change Spotify so its window can be light?",
+    title: "Let Spotify's window frame follow light and dark mode?",
     body: [
-      "Spotify always draws its window frame and buttons dark. Duo Appearance can change one setting inside the Spotify app so they follow light mode.",
+      "Spotify always draws its window frame and buttons dark, even in light mode. Duo Appearance can change one setting inside the Spotify app so they follow macOS's light and dark mode, like other apps.",
       "When you continue:",
       [
         "Spotify quits and reopens.",
@@ -1183,9 +1183,9 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     buttons: [{ label: "Cancel", value: "cancel" }, { label: "Continue", value: "continue", primary: true }],
   };
   const WINDOW_OFF = {
-    title: "Return Spotify's window to dark?",
+    title: "Stop following light and dark mode?",
     body: [
-      "Spotify quits and reopens with its own dark window frame. Duo Appearance undoes its edit and signs Spotify again on this Mac.",
+      "Spotify quits and reopens with its window frame always dark again. Duo Appearance undoes its edit and signs Spotify again on this Mac.",
       "Spotify keeps that signature until it updates or you reinstall it.",
     ],
     buttons: [{ label: "Cancel", value: "cancel" }, { label: "Turn Off", value: "continue", primary: true }],
@@ -1234,7 +1234,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       showAlert({
         title: "Duo Appearance couldn't change Spotify",
         body: [blocked
-          ? "macOS blocked Duo Appearance from modifying apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then turn on Light window frame again in Settings > Theme."
+          ? "macOS blocked Duo Appearance from modifying apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then turn on Window frame follows light and dark mode again in Settings > Theme."
           : `The change didn't go through (${state.error}), so Spotify is as it was.`],
         buttons: blocked
           ? [{ label: "OK", value: "ok" }, { label: "Open App Management", value: "open", primary: true }]
@@ -1355,7 +1355,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       return row;
     };
     const windowRow = () => {
-      const { row, box, description } = baseSwitch("lightwindow", "Light window frame", WINDOW_DETAIL);
+      const { row, box, description } = baseSwitch("lightwindow", "Window frame follows light and dark mode", WINDOW_DETAIL);
       box.checked = false;
       box.disabled = true;
       const sync = () => fetchWindow().then((state) => {

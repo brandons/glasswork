@@ -10,7 +10,7 @@ path=("$HOME/.spicetify" /opt/homebrew/bin /usr/local/bin $path)
 "$here/helper/install.sh" uninstall
 "$here/icon/install.sh" restore
 
-# Light window frame renames one switch in Spotify's binary; rename it back and sign the app again.
+# The window frame option renames one switch in Spotify's binary; rename it back and sign the app again.
 binary="$spotify/Contents/MacOS/Spotify"
 if LC_ALL=C grep -q "duo-nodark-mode" "$binary"; then
   osascript -e 'quit app "Spotify"' 2>/dev/null || true
