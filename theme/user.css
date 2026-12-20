@@ -2871,3 +2871,34 @@ html.duo-player-floating.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes 
   margin-right: var(--duo-panel-width, 0px) !important;
 }
 
+/* One-row card shelves (artist, album and playlist pages), in panes: Spotify fits as many cards as the page
+   is wide and hides the rest, and the page doesn't narrow when the panel opens over it. The row scrolls
+   sideways instead, with every card in it, running under both sidebars like Home's shelves. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] {
+  grid-template-columns: none !important;
+  grid-template-rows: auto !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: 200px !important;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-left: calc(-13px - var(--duo-page-inset, 0px)) !important;
+  margin-right: calc(-12px - var(--duo-panel-width, 0px)) !important;
+  padding-left: calc(13px + var(--duo-page-inset, 0px)) !important;
+  padding-right: calc(12px + var(--duo-panel-width, 0px)) !important;
+  scroll-padding-left: calc(13px + var(--duo-page-inset, 0px));
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"]::-webkit-scrollbar {
+  display: none;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] > * {
+  scroll-snap-align: start;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] > [class*=legacy-box] {
+  display: flex !important;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] > :not([class*=legacy-box]) {
+  display: contents !important;
+}
+
