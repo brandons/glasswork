@@ -361,7 +361,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // Settings > Theme. Style sets the whole design; everything else works with either style.
   const GROUPS = [
     { title: "", items: ["style"] },
-    { title: "Appearance", items: ["appearance", "lightwindow", "accent", "player", "density"] },
+    { title: "Appearance", items: ["appearance", "lightwindow", "appicon", "accent", "player", "density"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Now Playing", items: ["expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
@@ -1156,6 +1156,13 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // Light window frame: Duo Appearance edits Spotify's app for it, so each change first explains what happens.
   const fetchWindow = () => fetch(`${ENDPOINT}/window`).then((r) => r.json()).catch(() => null);
   const postHelper = (path) => fetch(`${ENDPOINT}/${path}`, { method: "POST" }).catch(() => {});
+  const fetchIcon = () => fetch(`${ENDPOINT}/icon`).then((r) => r.json()).catch(() => null);
+  const ICON_DETAIL = "Replaces Spotify's icon in the Dock and Finder with Duo's, which has light and dark versions. Turn it off to get Spotify's icon back.";
+  const BLOCKED = {
+    title: "macOS blocked Duo Appearance",
+    body: ["Duo Appearance needs permission to modify apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then try again."],
+    buttons: [{ label: "OK", value: "ok" }, { label: "Open App Management", value: "open", primary: true }],
+  };
   const WINDOW_DETAIL = "Spotify's window frame and buttons follow light mode instead of staying dark. Changes the Spotify app on this Mac.";
   const WINDOW_ON = {
     title: "Change Spotify so its window can be light?",
@@ -1325,6 +1332,28 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       });
       return row;
     };
+    const iconRow = () => {
+      const { row, box, description } = baseSwitch("appicon", "App icon", ICON_DETAIL);
+      box.checked = false;
+      box.disabled = true;
+      const sync = (changed) => fetchIcon().then((state) => {
+        if (!state) {
+          description.textContent = `${ICON_DETAIL} Needs Duo Appearance, which the installer adds.`;
+          return;
+        }
+        box.checked = state.enabled;
+        box.disabled = !state.available;
+        description.textContent = state.available ? ICON_DETAIL : `${ICON_DETAIL} Reinstall Duo Appearance to add the icon.`;
+        if (changed && state.error === "permission") showAlert(BLOCKED).then((answer) => { if (answer === "open") postHelper("open-app-management"); });
+      });
+      sync();
+      box.addEventListener("change", async () => {
+        box.disabled = true;
+        await postHelper(`icon/${box.checked ? "on" : "off"}`);
+        setTimeout(() => sync(true), 1500);
+      });
+      return row;
+    };
     const windowRow = () => {
       const { row, box, description } = baseSwitch("lightwindow", "Light window frame", WINDOW_DETAIL);
       box.checked = false;
@@ -1363,7 +1392,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       section.append(subheading);
       for (const key of group.items) {
         if (LOOKS[key]?.mac && look("style") !== "mac") continue;
-        const row = key === "lightwindow" ? windowRow() : pickers[key] ? pickerRow(key) : switchRow(key);
+        const row = key === "lightwindow" ? windowRow() : key === "appicon" ? iconRow() : pickers[key] ? pickerRow(key) : switchRow(key);
         if (row) section.append(row);
       }
     }

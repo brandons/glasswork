@@ -58,6 +58,8 @@ final class Agent: NSObject {
         self.send(event: self.mode, to: c)
       } else if req.hasPrefix("GET /window") {
         self.reply(c, type: "application/json", body: repairer.windowStatus)
+      } else if req.hasPrefix("GET /icon") {
+        self.reply(c, type: "application/json", body: repairer.iconStatus)
       } else if req.hasPrefix("POST /") {
         // Only Spotify's own page may ask for changes to the app, not any website open in a browser.
         guard req.contains("\r\nOrigin: https://xpui.app.spotify.com\r\n") else {
@@ -68,6 +70,8 @@ final class Agent: NSObject {
         if req.hasPrefix("POST /window/on ") { repairer.setLightWindow(true) }
         else if req.hasPrefix("POST /window/off ") { repairer.setLightWindow(false) }
         else if req.hasPrefix("POST /window/dismiss ") { repairer.dismissWindowError() }
+        else if req.hasPrefix("POST /icon/on ") { repairer.setIcon(true) }
+        else if req.hasPrefix("POST /icon/off ") { repairer.setIcon(false) }
         else if req.hasPrefix("POST /open-app-management ") {
           NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AppBundles")!)
         }
@@ -97,7 +101,7 @@ final class Agent: NSObject {
 // window patch: Spotify passes Chromium's force-dark-mode switch, which makes macOS draw its window
 // chrome (border, traffic lights) dark whatever the system setting is. Renaming the switch in the
 // binary turns that off; macOS won't run an edited binary, so the app is then signed again on this Mac.
-// The window patch is opt-in (Settings > Theme > Light window frame); the theme and icon only touch
+// The window patch and the icon are opt-in (Settings > Theme > Window frame follows light and dark mode, App icon); the theme and icon only touch
 // resources, which Spotify runs with unsigned, as it does under Spicetify.
 // On each Spotify launch, check all three and put back what's missing. Reapplying the theme means quitting
 // and reopening Spotify; that happens at most once per Spotify version, so a failure can't loop.
@@ -111,6 +115,12 @@ final class Repairer: NSObject {
     get { UserDefaults.standard.bool(forKey: lightWindowKey) }
     set { UserDefaults.standard.set(newValue, forKey: lightWindowKey) }
   }
+  private let iconKey = "duoIcon"
+  private var duoIcon: Bool {
+    get { UserDefaults.standard.bool(forKey: iconKey) }
+    set { UserDefaults.standard.set(newValue, forKey: iconKey) }
+  }
+  private var iconError = ""
   // Read by the server on the main thread while the repair queue may be busy for seconds.
   private var status = (working: false, error: "")
   private let statusLock = NSLock()
@@ -125,6 +135,8 @@ final class Repairer: NSObject {
   func start() {
     // Installs from before the setting existed already have the patched window; they keep it.
     if UserDefaults.standard.object(forKey: lightWindowKey) == nil { lightWindow = windowPatched }
+    // Likewise, an icon installed before the setting existed stays on.
+    if UserDefaults.standard.object(forKey: iconKey) == nil { duoIcon = iconInstalled }
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(launched(_:)), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
     queue.async { self.repairIfNeeded(running: self.isRunning) }
@@ -151,10 +163,14 @@ final class Repairer: NSObject {
   }
 
   // Assets.car embeds its build time, so only the .icns can be compared byte for byte.
-  private var iconMissing: Bool {
+  private var iconInstalled: Bool {
     guard let (name, ours) = iconFiles.last, let want = try? Data(contentsOf: ours) else { return false }
-    return (try? Data(contentsOf: spotify.appendingPathComponent("Contents/Resources/\(name)"))) != want
+    return (try? Data(contentsOf: spotify.appendingPathComponent("Contents/Resources/\(name)"))) == want
   }
+  private var iconAvailable: Bool { iconFiles.allSatisfy { FileManager.default.fileExists(atPath: $0.1.path) } }
+  private var iconMissing: Bool { duoIcon && iconAvailable && !iconInstalled }
+  // Spotify's own icon files, saved before Duo's replace them, so turning the setting off can put them back.
+  private let originalIcon = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Duo/original-icon")
 
   private var binary: URL { spotify.appendingPathComponent("Contents/MacOS/Spotify") }
   private let forceDark = Data("force-dark-mode\0".utf8)
@@ -180,6 +196,22 @@ final class Repairer: NSObject {
   }
 
   func dismissWindowError() { setStatus(working: false, error: "") }
+
+  var iconStatus: String {
+    statusLock.lock(); defer { statusLock.unlock() }
+    return "{\"enabled\":\(duoIcon),\"available\":\(iconAvailable),\"error\":\"\(iconError)\"}"
+  }
+
+  // Only resources change, so Spotify keeps running; the Dock picks the new icon up at once.
+  func setIcon(_ on: Bool) {
+    duoIcon = on
+    queue.async {
+      let error = on ? self.installIcon() : self.restoreIcon()
+      if !error.isEmpty { self.duoIcon = !on }
+      self.statusLock.lock(); self.iconError = error; self.statusLock.unlock()
+      self.note("app icon \(on ? "on" : "off"): \(error.isEmpty ? "done" : error)")
+    }
+  }
 
   // Turning the setting on or off edits the binary right away; Spotify quits first and reopens after.
   func setLightWindow(_ on: Bool) {
@@ -281,13 +313,40 @@ final class Repairer: NSObject {
     return run(dir + "/spicetify", args, path: (dirs + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]).joined(separator: ":"))
   }
 
-  private func installIcon() {
+  // Returns an error ("permission" when macOS's App Management blocks the change), or "".
+  @discardableResult
+  private func installIcon() -> String {
     let res = spotify.appendingPathComponent("Contents/Resources")
-    for (name, ours) in iconFiles {
-      let dest = res.appendingPathComponent(name)
+    // Spotify's icon is saved first, also after an update brings a new one.
+    if !iconInstalled {
+      try? FileManager.default.createDirectory(at: originalIcon, withIntermediateDirectories: true)
+      for (name, _) in iconFiles {
+        let saved = originalIcon.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: saved)
+        try? FileManager.default.copyItem(at: res.appendingPathComponent(name), to: saved)
+      }
+    }
+    return replaceIcon(with: iconFiles.map { ($0.0, $0.1) })
+  }
+
+  private func restoreIcon() -> String {
+    let saved = iconFiles.map { ($0.0, originalIcon.appendingPathComponent($0.0)) }
+    guard saved.allSatisfy({ FileManager.default.fileExists(atPath: $0.1.path) }) else { return "" }
+    let error = replaceIcon(with: saved)
+    if error.isEmpty { try? FileManager.default.removeItem(at: originalIcon) }
+    return error
+  }
+
+  private func replaceIcon(with files: [(String, URL)]) -> String {
+    let res = spotify.appendingPathComponent("Contents/Resources")
+    for (name, source) in files {
       do {
-        _ = try FileManager.default.replaceItemAt(dest, withItemAt: copyToTemp(ours))
-      } catch { note("icon copy failed: \(error.localizedDescription)"); return }
+        _ = try FileManager.default.replaceItemAt(res.appendingPathComponent(name), withItemAt: copyToTemp(source))
+      } catch let error as CocoaError where error.code == .fileWriteNoPermission {
+        return "permission"
+      } catch {
+        note("icon copy failed: \(error.localizedDescription)"); return error.localizedDescription
+      }
     }
     try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: spotify.path)
     _ = run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
@@ -298,6 +357,7 @@ final class Repairer: NSObject {
       try? FileManager.default.removeItem(atPath: String(cString: buffer) + "com.apple.dock.iconcache")
     }
     _ = run("/usr/bin/killall", ["Dock"])
+    return ""
   }
 
   private func copyToTemp(_ url: URL) throws -> URL {
