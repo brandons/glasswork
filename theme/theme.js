@@ -567,9 +567,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       barObserver.disconnect();
       observedBar = bar;
       barObserver.observe(bar, { attributes: true, attributeFilter: ["class"], subtree: true });
+      // The title fades in and out, and reports itself hidden until a fade-in ends; it counts as shown
+      // from the moment it starts fading in, and until it has faded out.
+      bar.addEventListener("transitionend", () => syncPageBar());
+      bar.addEventListener("transitioncancel", () => syncPageBar());
     }
     const first = bar.querySelector(".main-topBar-topbarContent")?.firstElementChild;
-    const titled = !!first && getComputedStyle(first).visibility === "visible";
+    const fadingIn = !!first?.getAnimations().some((a) => a.transitionProperty === "opacity" && +a.effect.getKeyframes().at(-1)?.opacity > 0.5);
+    const titled = !!first && (getComputedStyle(first).visibility === "visible" || fadingIn);
     if (bar.hasAttribute("data-duo-titled") !== titled) bar.toggleAttribute("data-duo-titled", titled);
     syncGlassBackdrop();
   }
