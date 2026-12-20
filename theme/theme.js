@@ -291,7 +291,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
 
   // Appearance setting: "auto" follows macOS. Stock Spotify forces its window dark, so the page
-  // always reports dark and only the Glasswork Helper helper knows the real setting; once the helper
+  // always reports dark and only Glasswork Helper knows the real setting; once the helper
   // has patched that out, the page's own color scheme is accurate and wins.
   const APPEARANCE = "gw:appearance";
   const scheme = matchMedia("(prefers-color-scheme: dark)");
@@ -1261,7 +1261,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       appearance: {
         label: "Appearance",
         options: [
-          ["auto", systemMode || !scheme.matches ? "Automatic" : "Automatic (needs the Glasswork Helper helper)"],
+          ["auto", systemMode || !scheme.matches ? "Automatic" : "Automatic (needs Glasswork Helper)"],
           ["light", "Light"],
           ["dark", "Dark"],
         ],
