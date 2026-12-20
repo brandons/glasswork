@@ -2950,3 +2950,78 @@ html.duo-controls-mac :is(.main-card-PlayButtonContainer, .view-homeShortcutsGri
   height: 14px;
   fill: currentColor;
 }
+
+/* The action row under page headers, as on a Music album page: Play is a labeled accent capsule, the
+   other controls are glass circles and capsules of the same 32px height. */
+html.duo-controls-mac .main-actionBar-ActionBarRow {
+  --duo-action-glass: rgba(255, 255, 255, 0.6);
+  --duo-action-edge: inset 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --duo-action-hover: rgba(0, 0, 0, 0.05);
+  gap: 12px;
+}
+html.duo-controls-mac:not(.duo-light) .main-actionBar-ActionBarRow {
+  --duo-action-glass: rgba(255, 255, 255, 0.1);
+  --duo-action-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --duo-action-hover: rgba(255, 255, 255, 0.08);
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow [data-testid=action-bar-row-actions] {
+  gap: 12px;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow > .main-playButton-PlayButton > button {
+  transform: none !important;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow > .main-playButton-PlayButton > button > span {
+  inline-size: auto !important;
+  block-size: 32px !important;
+  width: auto !important;
+  height: 32px !important;
+  min-block-size: 0 !important;
+  gap: 6px;
+  padding: 0 16px 0 14px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow > .main-playButton-PlayButton > button > span::after {
+  content: "Play";
+  font: 600 13px var(--encore-body-font-stack, inherit);
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow > .main-playButton-PlayButton > button[aria-label=Pause] > span::after {
+  content: "Pause";
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow > .main-playButton-PlayButton > button .e-101111-button__icon-wrapper,
+html.duo-controls-mac .main-actionBar-ActionBarRow > .main-playButton-PlayButton > button svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow button[data-encore-id=buttonTertiary] {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 0 !important;
+  min-block-size: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--duo-action-glass) !important;
+  box-shadow: var(--duo-action-edge) !important;
+  transform: none !important;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow button[data-encore-id=buttonTertiary] svg {
+  width: 16px;
+  height: 16px;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow button[data-encore-id=buttonSecondary] {
+  height: 32px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--duo-action-glass) !important;
+  box-shadow: var(--duo-action-edge) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  transform: none !important;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow button:is([data-encore-id=buttonTertiary], [data-encore-id=buttonSecondary]):hover {
+  background: linear-gradient(var(--duo-action-hover), var(--duo-action-hover)), var(--duo-action-glass) !important;
+}
+html.duo-controls-mac .main-actionBar-ActionBarRow button[aria-label^="Disable Shuffle"] {
+  color: var(--essential-bright-accent) !important;
+}
