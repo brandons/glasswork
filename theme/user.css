@@ -2010,9 +2010,6 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .main-actionButtons 
   left: calc(100% - max(var(--duo-panel-width, 0px) - 14px, 50px));
   margin: 0;
 }
-html.duo-toolbar-mac.duo-searchfield-right:not(.duo-layout-panes) .Root__top-container:has(.Root__right-sidebar-expanded) .main-actionButtons > .duo-panel-button {
-  display: none;
-}
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes .Root__right-sidebar button[aria-label="Hide Now Playing view"] {
   display: none !important;
 }

@@ -357,93 +357,54 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "lyrics", label: "Fill in missing lyrics", detail: "When Spotify has no lyrics for a song, looks it up on LRCLIB, a free lyrics database. Sends the song's title and artist to lrclib.net.", className: "duo-lrclib" },
     { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "duo-instant-art" },
   ];
-  // Settings > Theme, grouped by where in Spotify each one acts.
+  // Settings > Theme. Style sets the whole design; everything else works with either style.
   const GROUPS = [
-    { title: "", items: ["preset"] },
-    { title: "Appearance", items: ["appearance", "lightwindow", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "edgefades", "compactheaders"] },
+    { title: "", items: ["style"] },
+    { title: "Appearance", items: ["appearance", "lightwindow", "accent", "player", "density"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
-    { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "remotedevice", "expandlyrics", "nowplaying"] },
+    { title: "Now Playing", items: ["expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
-    { title: "Performance", items: ["preload", "instantart"] },
   ];
 
-  // Two-way looks, stored as duo:<key> and applied as html.duo-<key>-<value> for anything but the first option.
+  // Looks shown as menus, stored as duo:<key>; the first option is the default.
   const LOOKS = {
-    font: { label: "Font", options: [["spotify", "Spotify"], ["system", "System (SF Pro)"]] },
-    layout: { label: "Layout", options: [["cards", "Cards"], ["panes", "Panes"]] },
+    style: {
+      label: "Style",
+      options: [["mac", "Mac"], ["spotify", "Spotify"]],
+      details: {
+        mac: "Spotify as a Mac app: a glass toolbar, sidebars beside the page, the system font, Mac menus and controls, the arrow cursor and Finder's keyboard shortcuts.",
+        spotify: "Spotify's own layout, with Duo's light mode and the options below.",
+      },
+    },
     accent: { label: "Accent color", options: [["spotify", "Spotify green"], ["macos", "macOS"]] },
-    menus: { label: "Menus and tooltips", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
-    toolbar: { label: "Toolbar", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
-    searchfield: { label: "Toolbar layout (Mac toolbar)", options: [["middle", "Spotify"], ["right", "Mac"]] },
-    controls: { label: "Controls", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
-    account: { label: "Account button", options: [["toolbar", "Top bar"], ["sidebar", "Bottom of sidebar"]] },
-    libraryheader: { label: "Library header", options: [["spotify", "Spotify"], ["mac", "Mac"]] },
-    player: { label: "Player", options: [["spotify", "Spotify bar"], ["floating", "Floating"]] },
+    player: { label: "Player", options: [["floating", "Floating"], ["spotify", "Docked"]], mac: true },
+    density: { label: "Density", options: [["standard", "Standard"], ["compact", "Compact"]] },
   };
-  const look = (key) => localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
+  // Mac style is one fixed design, applied through the classes user.css is written against
+  // (html.duo-<key>-<value>), together with the Mac switches.
+  const MAC = { font: "system", layout: "panes", menus: "mac", toolbar: "mac", searchfield: "right", controls: "mac", account: "sidebar", libraryheader: "mac" };
+  const MAC_SWITCHES = ["arrowcursor", "macshortcuts", "edgefades", "remotedevice"];
+  const look = (key) => key in MAC
+    ? (look("style") === "mac" ? MAC[key] : "spotify")
+    : localStorage.getItem(`duo:${key}`) || LOOKS[key].options[0][0];
 
-  // Presets set every look and switch at once (Appearance stays the user's); "Custom" is any other mix.
-  const allLooks = (index) => Object.fromEntries(Object.entries(LOOKS).map(([key, { options }]) => [key, options[index][0]]));
-  const switches = (...keys) => Object.fromEntries(FILTERS.map(({ key }) => [key, keys.includes(key)]));
-  const PRESETS = [
-    {
-      key: "apple",
-      label: "Full Apple",
-      detail: "Every Mac option, plus the full cleanup: no podcasts, audiobooks, social features, Smart Shuffle or DJ, compact pages, and lyrics filled in from LRCLIB.",
-      looks: allLooks(1),
-      filters: switches(...FILTERS.map(({ key }) => key)),
-    },
-    {
-      key: "mac",
-      label: "Mac (recommended)",
-      detail: "Looks and behaves like a Mac app (toolbar, panes, floating player, system font and accent color), with all of Spotify's content left in place.",
-      looks: allLooks(1),
-      filters: switches("arrowcursor", "macshortcuts", "edgefades", "expandlyrics", "remotedevice", "promotions", "studio", "preload", "instantart"),
-    },
-    {
-      key: "refined",
-      label: "Spotify, refined",
-      detail: "Spotify's own layout and green, with Mac text, menus, controls, shortcuts and faster pages.",
-      looks: { ...allLooks(0), font: "system", menus: "mac", controls: "mac" },
-      filters: switches("arrowcursor", "macshortcuts", "promotions", "preload", "instantart"),
-    },
-    {
-      key: "spotify",
-      label: "Stock Spotify",
-      detail: "Turns every Theme option off, so Spotify looks and works as it does without Duo.",
-      looks: allLooks(0),
-      filters: switches(),
-    },
-  ];
-  function currentPreset() {
-    const on = loadFilters();
-    return PRESETS.find((p) =>
-      Object.entries(p.looks).every(([key, value]) => look(key) === value) &&
-      Object.entries(p.filters).every(([key, value]) => !!on[key] === value));
-  }
-  function applyPreset(key) {
-    const preset = PRESETS.find((p) => p.key === key);
-    if (!preset) return;
-    for (const [look, value] of Object.entries(preset.looks)) localStorage.setItem(`duo:${look}`, value);
-    localStorage.setItem(STORE, JSON.stringify(preset.filters));
-    applyLooks();
-    applyFilters();
-    document.getElementById("duo-settings")?.remove();
-    addSettings();
-  }
-  // Keeps the Preset menu in step when a single option changes.
-  function syncPreset() {
-    const select = document.getElementById("duo-preset");
-    if (!select) return;
-    const preset = currentPreset();
-    select.value = preset?.key || "custom";
-    const detail = document.getElementById("duo-preset-detail");
-    if (detail) detail.textContent = preset?.detail || "Your own mix of the options below.";
+  // Before Style, each part of the design was its own setting: the Mac toolbar stood for the Mac
+  // design, and the two compact switches become Density.
+  function migrateSettings() {
+    if (localStorage.getItem("duo:style") || !localStorage.getItem("duo:toolbar") && !localStorage.getItem(STORE)) return;
+    localStorage.setItem("duo:style", localStorage.getItem("duo:toolbar") === "mac" ? "mac" : "spotify");
+    const old = storedFilters();
+    if (old.compactheaders || old.compactlibrary) localStorage.setItem("duo:density", "compact");
+    // The player was docked unless chosen otherwise; Floating is only the default for new installs.
+    if (!localStorage.getItem("duo:player")) localStorage.setItem("duo:player", "spotify");
+    for (const key of Object.keys(MAC)) localStorage.removeItem(`duo:${key}`);
   }
   function applyLooks() {
-    for (const [key, { options }] of Object.entries(LOOKS)) {
-      for (const [value] of options.slice(1)) root.classList.toggle(`duo-${key}-${value}`, look(key) === value);
-    }
+    const mac = look("style") === "mac";
+    for (const [key, value] of Object.entries(MAC)) root.classList.toggle(`duo-${key}-${value}`, mac);
+    root.classList.toggle("duo-accent-macos", look("accent") === "macos");
+    root.classList.toggle("duo-player-floating", mac && look("player") === "floating");
+    applyFilters();
     syncSearchPlaceholder();
     requestAnimationFrame(placeAccount);
   }
@@ -638,7 +599,16 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
 
   const STORE = "duo:home-filters";
   const DJ = "37i9dQZF1EYkqdzj48dyYq";
-  const loadFilters = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+  const storedFilters = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+  // The switches in effect: the stored ones, plus those that come with Style and Density, and the
+  // speedups, which change nothing visible and are always on.
+  const loadFilters = () => {
+    const on = storedFilters();
+    for (const key of MAC_SWITCHES) on[key] = look("style") === "mac";
+    on.compactheaders = on.compactlibrary = look("density") === "compact";
+    on.preload = on.instantart = true;
+    return on;
+  };
 
   function applyFilters() {
     const on = loadFilters();
@@ -1321,16 +1291,18 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         set: (value) => { localStorage.setItem(APPEARANCE, value); applyAppearance(); },
       },
     };
-    for (const [key, { label, options }] of Object.entries(LOOKS)) {
-      pickers[key] = { label, options, value: () => look(key), set: (value) => { localStorage.setItem(`duo:${key}`, value); applyLooks(); syncPreset(); } };
+    for (const [key, { label, options, details }] of Object.entries(LOOKS)) {
+      pickers[key] = {
+        label, options, details,
+        value: () => look(key),
+        set: (value) => {
+          localStorage.setItem(`duo:${key}`, value);
+          applyLooks();
+          // Style decides which options the section shows.
+          if (key === "style") { section.remove(); addSettings(); }
+        },
+      };
     }
-    pickers.preset = {
-      label: "Preset",
-      options: [...PRESETS.map(({ key, label }) => [key, label]), ["custom", "Custom"]],
-      value: () => currentPreset()?.key || "custom",
-      set: applyPreset,
-      detail: true,
-    };
     const pickerRow = (key) => {
       if (!selectRow) return null;
       const picker = pickers[key];
@@ -1345,14 +1317,12 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       select.replaceChildren(...picker.options.map(([value, label]) => new Option(label, value)));
       select.value = picker.value();
       select.addEventListener("change", () => picker.set(select.value));
-      const custom = select.querySelector("option[value=custom]");
-      if (custom) custom.disabled = true;
-      if (picker.detail) {
+      if (picker.details) {
         const text = name.parentElement;
         text.className = templateRow.children[0].className;
         const detail = templateRow.children[0].children[1].cloneNode(false);
         detail.id = `duo-${key}-detail`;
-        detail.textContent = currentPreset()?.detail || "Your own mix of the options below.";
+        detail.textContent = picker.details[picker.value()];
         text.append(detail);
       }
       return row;
@@ -1377,11 +1347,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       const { row, box } = baseSwitch(key, label, detail);
       box.checked = !!on[key];
       box.addEventListener("change", () => {
-        const next = loadFilters();
+        const next = storedFilters();
         next[key] = box.checked;
         localStorage.setItem(STORE, JSON.stringify(next));
         applyFilters();
-        syncPreset();
       });
       return row;
     };
@@ -1422,6 +1391,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       subheading.textContent = group.title;
       section.append(subheading);
       for (const key of group.items) {
+        if (LOOKS[key]?.mac && look("style") !== "mac") continue;
         const row = key === "lightwindow" ? windowRow() : pickers[key] ? pickerRow(key) : switchRow(key);
         if (row) section.append(row);
       }
@@ -1453,7 +1423,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   (function start() {
     if (!document.head || !document.body || !installTokens()) return setTimeout(start, 100);
     watchStylesheets();
-    applyFilters();
+    migrateSettings();
     applyLooks();
     applyAppearance();
     watchPages();
