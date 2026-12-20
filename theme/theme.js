@@ -360,7 +360,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   // Settings > Theme, grouped by where in Spotify each one acts.
   const GROUPS = [
     { title: "", items: ["preset"] },
-    { title: "Appearance", items: ["appearance", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "edgefades", "compactheaders"] },
+    { title: "Appearance", items: ["appearance", "lightwindow", "accent", "font", "layout", "toolbar", "searchfield", "controls", "menus", "arrowcursor", "macshortcuts", "edgefades", "compactheaders"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Sidebar and Now Playing", items: ["account", "libraryheader", "compactlibrary", "player", "remotedevice", "expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
@@ -1207,6 +1207,89 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
 
   // Built from clones of Spotify's own section and switch so it matches the page around it.
+  // Light window frame: Duo Appearance edits Spotify's app for it, so each change first explains what happens.
+  const fetchWindow = () => fetch(`${ENDPOINT}/window`).then((r) => r.json()).catch(() => null);
+  const postHelper = (path) => fetch(`${ENDPOINT}/${path}`, { method: "POST" }).catch(() => {});
+  const WINDOW_DETAIL = "Spotify's window frame and buttons follow light mode instead of staying dark. Changes the Spotify app on this Mac.";
+  const WINDOW_ON = {
+    title: "Change Spotify so its window can be light?",
+    body: [
+      "Spotify always draws its window frame and buttons dark. Duo Appearance can change one setting inside the Spotify app so they follow light mode.",
+      "When you continue:",
+      [
+        "Spotify quits and reopens.",
+        "Duo Appearance edits the Spotify app, then signs it again on this Mac. macOS won't open an edited app without a new signature.",
+      ],
+      "macOS may ask you to:",
+      [
+        "Allow Duo Appearance to modify apps. If it's blocked, turn on Duo Appearance in System Settings > Privacy & Security > App Management, then turn this setting on again.",
+        "Let Spotify use your keychain the next time it opens. Enter your Mac password and click Always Allow.",
+      ],
+      "After Spotify updates itself, Duo Appearance makes the change again. To undo it, turn this setting off.",
+    ],
+    buttons: [{ label: "Cancel", value: "cancel" }, { label: "Continue", value: "continue", primary: true }],
+  };
+  const WINDOW_OFF = {
+    title: "Return Spotify's window to dark?",
+    body: [
+      "Spotify quits and reopens with its own dark window frame. Duo Appearance undoes its edit and signs Spotify again on this Mac.",
+      "Spotify keeps that signature until it updates or you reinstall it.",
+    ],
+    buttons: [{ label: "Cancel", value: "cancel" }, { label: "Turn Off", value: "continue", primary: true }],
+  };
+
+  // A Mac alert as a modal <dialog>; resolves with the chosen button's value, or "" for Escape.
+  function showAlert({ title, body, buttons }) {
+    return new Promise((resolve) => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "duo-alert";
+      const heading = document.createElement("h2");
+      heading.textContent = title;
+      dialog.append(heading);
+      for (const part of body) {
+        if (Array.isArray(part)) {
+          const list = document.createElement("ul");
+          for (const text of part) list.append(Object.assign(document.createElement("li"), { textContent: text }));
+          dialog.append(list);
+        } else {
+          dialog.append(Object.assign(document.createElement("p"), { textContent: part }));
+        }
+      }
+      const row = document.createElement("div");
+      row.className = "duo-alert-buttons";
+      for (const { label, value, primary } of buttons) {
+        const button = document.createElement("button");
+        button.textContent = label;
+        if (primary) button.className = "duo-alert-primary";
+        button.addEventListener("click", () => dialog.close(value));
+        row.append(button);
+      }
+      dialog.append(row);
+      dialog.addEventListener("close", () => { dialog.remove(); resolve(dialog.returnValue); });
+      document.body.append(dialog);
+      dialog.showModal();
+      row.querySelector(".duo-alert-primary")?.focus();
+    });
+  }
+
+  // A change that failed (usually macOS blocking App Management) is reported once, after Spotify reopens.
+  function reportWindowError() {
+    fetchWindow().then((state) => {
+      if (!state?.error) return;
+      postHelper("window/dismiss");
+      const blocked = state.error === "permission";
+      showAlert({
+        title: "Duo Appearance couldn't change Spotify",
+        body: [blocked
+          ? "macOS blocked Duo Appearance from modifying apps. Turn on Duo Appearance in System Settings > Privacy & Security > App Management, then turn on Light window frame again in Settings > Theme."
+          : `The change didn't go through (${state.error}), so Spotify is as it was.`],
+        buttons: blocked
+          ? [{ label: "OK", value: "ok" }, { label: "Open App Management", value: "open", primary: true }]
+          : [{ label: "OK", value: "ok", primary: true }],
+      }).then((answer) => { if (answer === "open") postHelper("open-app-management"); });
+    });
+  }
+
   function addSettings() {
     const page = document.querySelector("[data-testid=settings-page]");
     if (!page || page.querySelector("#duo-settings")) return;
@@ -1270,8 +1353,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       return row;
     };
     const on = loadFilters();
-    const switchRow = (key) => {
-      const { label, detail } = FILTERS.find((f) => f.key === key);
+    const baseSwitch = (key, label, detail) => {
       const row = templateRow.cloneNode(true);
       const [text, control] = row.children;
       const [name, description] = text.children;
@@ -1283,6 +1365,11 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       const box = control.querySelector("input");
       box.id = `duo-filter-${key}`;
       box.setAttribute("aria-labelledby", name.id);
+      return { row, box, description };
+    };
+    const switchRow = (key) => {
+      const { label, detail } = FILTERS.find((f) => f.key === key);
+      const { row, box } = baseSwitch(key, label, detail);
       box.checked = !!on[key];
       box.addEventListener("change", () => {
         const next = loadFilters();
@@ -1290,6 +1377,33 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         localStorage.setItem(STORE, JSON.stringify(next));
         applyFilters();
         syncPreset();
+      });
+      return row;
+    };
+    const windowRow = () => {
+      const { row, box, description } = baseSwitch("lightwindow", "Light window frame", WINDOW_DETAIL);
+      box.checked = false;
+      box.disabled = true;
+      const sync = () => fetchWindow().then((state) => {
+        if (!state) {
+          description.textContent = `${WINDOW_DETAIL} Needs Duo Appearance, which the installer adds.`;
+          return;
+        }
+        box.checked = state.enabled;
+        box.disabled = state.working;
+        description.textContent = state.working ? "Changing Spotify…" : WINDOW_DETAIL;
+      });
+      sync();
+      box.addEventListener("change", async () => {
+        const on = box.checked;
+        box.checked = !on;
+        if (await showAlert(on ? WINDOW_ON : WINDOW_OFF) !== "continue") return;
+        box.checked = on;
+        box.disabled = true;
+        description.textContent = "Spotify quits and reopens to make the change…";
+        await postHelper(`window/${on ? "on" : "off"}`);
+        // If nothing needed changing, Spotify stays open; show the settled state.
+        setTimeout(sync, 4000);
       });
       return row;
     };
@@ -1303,7 +1417,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       subheading.textContent = group.title;
       section.append(subheading);
       for (const key of group.items) {
-        const row = pickers[key] ? pickerRow(key) : switchRow(key);
+        const row = key === "lightwindow" ? windowRow() : pickers[key] ? pickerRow(key) : switchRow(key);
         if (row) section.append(row);
       }
     }
@@ -1347,5 +1461,6 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     addTrafficLightBacking();
     watchMiniPlayer();
     connect();
+    reportWindowError();
   })();
 })();

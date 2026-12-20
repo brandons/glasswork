@@ -2740,3 +2740,72 @@ html.duo-remote-button .main-nowPlayingBar-container:has(> :not(.main-nowPlaying
   --text-subdued: var(--essential-bright-accent);
 }
 
+/* Alerts the theme raises itself (Light window frame): a macOS alert sheet with capsule buttons. */
+dialog.duo-alert {
+  width: 420px;
+  max-width: calc(100vw - 48px);
+  padding: 20px 20px 16px;
+  border: 0;
+  border-radius: 22px;
+  color: #1d1d1f;
+  background: rgba(246, 246, 246, 0.9);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 16px 48px rgba(0, 0, 0, 0.28);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro", sans-serif;
+  -webkit-app-region: no-drag;
+}
+dialog.duo-alert::backdrop {
+  background: rgba(0, 0, 0, 0.18);
+}
+html:not(.duo-light) dialog.duo-alert {
+  color: #f5f5f7;
+  background: rgba(44, 44, 46, 0.9);
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+dialog.duo-alert h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+dialog.duo-alert p,
+dialog.duo-alert ul {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+dialog.duo-alert ul {
+  padding-left: 18px;
+}
+dialog.duo-alert li {
+  list-style: disc;
+}
+dialog.duo-alert li + li {
+  margin-top: 4px;
+}
+.duo-alert-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.duo-alert-buttons button {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: 14px;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.08);
+  font: 500 13px -apple-system, BlinkMacSystemFont, "SF Pro", sans-serif;
+  cursor: default;
+}
+html:not(.duo-light) .duo-alert-buttons button {
+  background: rgba(255, 255, 255, 0.14);
+}
+html .duo-alert-buttons button.duo-alert-primary {
+  color: #fff;
+  background: var(--essential-bright-accent, #0a84ff);
+}
+.duo-alert-buttons button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--essential-bright-accent, #0a84ff) 50%, transparent);
+  outline-offset: 1px;
+}
+

@@ -56,12 +56,34 @@ final class Agent: NSObject {
           }
         }
         self.send(event: self.mode, to: c)
+      } else if req.hasPrefix("GET /window") {
+        self.reply(c, type: "application/json", body: repairer.windowStatus)
+      } else if req.hasPrefix("POST /") {
+        // Only Spotify's own page may ask for changes to the app, not any website open in a browser.
+        guard req.contains("\r\nOrigin: https://xpui.app.spotify.com\r\n") else {
+          c.send(content: "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".data(using: .utf8),
+                 completion: .contentProcessed { _ in c.cancel() })
+          return
+        }
+        if req.hasPrefix("POST /window/on ") { repairer.setLightWindow(true) }
+        else if req.hasPrefix("POST /window/off ") { repairer.setLightWindow(false) }
+        else if req.hasPrefix("POST /window/dismiss ") { repairer.dismissWindowError() }
+        else if req.hasPrefix("POST /open-app-management ") {
+          NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AppBundles")!)
+        }
+        self.reply(c, type: "text/plain", body: "ok")
       } else {
         let body = req.hasPrefix("GET /mode") ? self.mode : "duo"
         let resp = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\(cors)Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
         c.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in c.cancel() })
       }
     }
+  }
+
+  private func reply(_ c: NWConnection, type: String, body: String) {
+    let resp = "HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache\r\n"
+      + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+    c.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in c.cancel() })
   }
 
   private func send(event: String, to c: NWConnection) {
@@ -74,7 +96,9 @@ final class Agent: NSObject {
 // Spotify updates install a fresh app bundle, dropping the Spicetify patch, Duo's icon, and the
 // window patch: Spotify passes Chromium's force-dark-mode switch, which makes macOS draw its window
 // chrome (border, traffic lights) dark whatever the system setting is. Renaming the switch in the
-// binary turns that off; the app is then re-signed with the user's own certificate.
+// binary turns that off; macOS won't run an edited binary, so the app is then signed again on this Mac.
+// The window patch is opt-in (Settings > Theme > Light window frame); the theme and icon only touch
+// resources, which Spotify runs with unsigned, as it does under Spicetify.
 // On each Spotify launch, check all three and put back what's missing. Reapplying the theme means quitting
 // and reopening Spotify; that happens at most once per Spotify version, so a failure can't loop.
 final class Repairer: NSObject {
@@ -82,6 +106,14 @@ final class Repairer: NSObject {
   private let bundleID = "com.spotify.client"
   private let queue = DispatchQueue(label: "duo.repair")
   private var busy = false
+  private let lightWindowKey = "lightWindow"
+  private var lightWindow: Bool {
+    get { UserDefaults.standard.bool(forKey: lightWindowKey) }
+    set { UserDefaults.standard.set(newValue, forKey: lightWindowKey) }
+  }
+  // Read by the server on the main thread while the repair queue may be busy for seconds.
+  private var status = (working: false, error: "")
+  private let statusLock = NSLock()
   private let log: FileHandle? = {
     let path = NSHomeDirectory() + "/Library/Logs/Duo.log"
     if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: nil) }
@@ -91,6 +123,8 @@ final class Repairer: NSObject {
   }()
 
   func start() {
+    // Installs from before the setting existed already have the patched window; they keep it.
+    if UserDefaults.standard.object(forKey: lightWindowKey) == nil { lightWindow = windowPatched }
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(launched(_:)), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
     queue.async { self.repairIfNeeded(running: self.isRunning) }
@@ -125,8 +159,50 @@ final class Repairer: NSObject {
   private var binary: URL { spotify.appendingPathComponent("Contents/MacOS/Spotify") }
   private let forceDark = Data("force-dark-mode\0".utf8)
 
+  private let noDark = Data("duo-nodark-mode\0".utf8)
+
   private var windowUnpatched: Bool {
     (try? Data(contentsOf: binary, options: .mappedIfSafe))?.range(of: forceDark) != nil
+  }
+
+  private var windowPatched: Bool {
+    (try? Data(contentsOf: binary, options: .mappedIfSafe))?.range(of: noDark) != nil
+  }
+
+  var windowStatus: String {
+    statusLock.lock(); defer { statusLock.unlock() }
+    let error = status.error.replacingOccurrences(of: "\"", with: "'")
+    return "{\"enabled\":\(lightWindow),\"working\":\(status.working),\"error\":\"\(error)\"}"
+  }
+
+  private func setStatus(working: Bool, error: String) {
+    statusLock.lock(); status = (working, error); statusLock.unlock()
+  }
+
+  func dismissWindowError() { setStatus(working: false, error: "") }
+
+  // Turning the setting on or off edits the binary right away; Spotify quits first and reopens after.
+  func setLightWindow(_ on: Bool) {
+    lightWindow = on
+    queue.async {
+      guard !self.busy, on ? self.windowUnpatched : self.windowPatched else { return }
+      self.busy = true
+      defer { self.busy = false }
+      self.setStatus(working: true, error: "")
+      let running = self.isRunning
+      if running { self.quitSpotify() }
+      let (from, to) = on ? (self.forceDark, self.noDark) : (self.noDark, self.forceDark)
+      var error = self.swapWindowSwitch(from: from, to: to)
+      // An edited binary that isn't signed again won't launch; put it back as it was.
+      if error.isEmpty && !self.sign() {
+        _ = self.swapWindowSwitch(from: to, to: from)
+        error = "signing failed"
+      }
+      if !error.isEmpty { self.lightWindow = !on }
+      self.setStatus(working: false, error: error)
+      self.note("light window \(on ? "on" : "off"): \(error.isEmpty ? "done" : error)")
+      if running { NSWorkspace.shared.openApplication(at: self.spotify, configuration: .init()) }
+    }
   }
 
   private var spotifyVersion: String {
@@ -135,7 +211,7 @@ final class Repairer: NSObject {
 
   private func repairIfNeeded(running: Bool) {
     guard !busy, FileManager.default.fileExists(atPath: spotify.path) else { return }
-    let theme = themeMissing, icon = iconMissing, window = windowUnpatched
+    let theme = themeMissing, icon = iconMissing, window = lightWindow && windowUnpatched
     guard theme || icon || window else { return }
     let version = spotifyVersion, key = "repairedVersion"
     guard UserDefaults.standard.string(forKey: key) != version else { return }
@@ -149,25 +225,31 @@ final class Repairer: NSObject {
       let status = spicetify(["-n", "backup", "apply"])
       if status != 0 { note("spicetify backup apply failed (\(status))") }
     }
-    if window { patchWindow() }
+    let patched = window && swapWindowSwitch(from: forceDark, to: noDark).isEmpty
     if icon { installIcon() }
-    sign()
+    if patched && !sign() { _ = swapWindowSwitch(from: noDark, to: forceDark) }
     if restart { NSWorkspace.shared.openApplication(at: spotify, configuration: .init()) }
-    note("repair finished; theme ok: \(!themeMissing), icon ok: \(!iconMissing), window ok: \(!windowUnpatched)")
+    note("repair finished; theme ok: \(!themeMissing), icon ok: \(!iconMissing), window ok: \(!lightWindow || !windowUnpatched)")
   }
 
-  private func patchWindow() {
-    guard var data = try? Data(contentsOf: binary), let range = data.range(of: forceDark) else { return }
-    let backup = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Duo/original-binary")
-    try? FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
-    try? data.write(to: backup.appendingPathComponent("Spotify-\(spotifyVersion)"))
-    data.replaceSubrange(range, with: Data("duo-nodark-mode\0".utf8))
-    do { try data.write(to: binary) } catch { note("window patch failed: \(error.localizedDescription)") }
+  // The two names are the same length, so the swap changes no offsets in the binary. Returns an error, or "".
+  private func swapWindowSwitch(from: Data, to: Data) -> String {
+    guard var data = try? Data(contentsOf: binary), let range = data.range(of: from) else { return "Spotify's app has changed" }
+    data.replaceSubrange(range, with: to)
+    do {
+      try data.write(to: binary, options: .atomic)
+      return ""
+    } catch let error as CocoaError where error.code == .fileWriteNoPermission {
+      return "permission"
+    } catch {
+      return error.localizedDescription
+    }
   }
 
-  // Any change to the bundle breaks Spotify's signature; a modified binary won't launch unsigned.
+  // Editing the binary breaks Spotify's signature, and macOS won't launch a binary that doesn't match it.
   // A stable identity also keeps Spotify's keychain access from asking again after every update.
-  private func sign() {
+  @discardableResult
+  private func sign() -> Bool {
     let pipe = Pipe()
     let find = Process()
     find.executableURL = URL(fileURLWithPath: "/usr/bin/security")
@@ -181,6 +263,7 @@ final class Repairer: NSObject {
       .flatMap { $0.split(separator: "\"").dropFirst().first.map(String.init) } ?? "-"
     let status = run("/usr/bin/codesign", ["--force", "--sign", identity, spotify.path])
     if status != 0 { note("codesign failed (\(status))") }
+    return status == 0
   }
 
   private func quitSpotify() {
