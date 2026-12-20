@@ -501,7 +501,7 @@ html.duo-compact-headers .main-entityHeader-imageContainer {
    sidebar) and turns denser when the page under the toolbar is bright (duo-glass-bright, set from
    theme.js), the way Apple's glass adapts, so white glyphs keep reading. */
 html.duo-toolbar-mac {
-  --duo-glass: rgba(255, 255, 255, 0.55);
+  --duo-glass: rgba(255, 255, 255, 0.4);
   --duo-glass-edge: inset 0 4px 8px rgba(255, 255, 255, 0.25), inset 0 -4px 8px rgba(255, 255, 255, 0.25),
     0 0 0 0.5px rgba(0, 0, 0, 0.12);
   --duo-glass-rim: linear-gradient(#fff, rgba(255, 255, 255, 0.3) 30%, rgba(255, 255, 255, 0) 50%,
@@ -1995,9 +1995,9 @@ html.duo-toolbar-mac .Root__globalNav :is(.main-globalNav-historyButtons, .spice
 html.duo-toolbar-mac .Root__globalNav .main-globalNav-historyButtons button:disabled {
   opacity: 0.4;
 }
-html.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection input::placeholder {
+html.duo-toolbar-mac.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection input::placeholder {
   color: var(--duo-glass-glyph) !important;
-  opacity: 0.75;
+  opacity: 0.9;
 }
 html.duo-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection :is(svg, .main-globalNav-searchIcon) {
   color: var(--duo-glass-glyph) !important;
