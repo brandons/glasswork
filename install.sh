@@ -1,17 +1,33 @@
 #!/bin/zsh
-# Installs Duo: Spicetify (if needed), the theme, and optionally the helper and the app icon.
-# Usage: ./install.sh                 asks about the optional parts
-#        ./install.sh --helper --icon installs everything without asking
-#        ./install.sh --theme-only    theme only, no questions
+# Installs Glasswork: Spicetify (if needed), the theme, and optionally the helper and the app icon.
+# Usage: ./install.sh                          asks about each optional part
+#        ./install.sh --helper --icon --window installs everything without asking
+#        ./install.sh --theme-only             theme only, no questions
 set -euo pipefail
+repo=${GLASSWORK_REPO:-brandons/glasswork}
 here=${0:A:h}
-spotify=/Applications/Spotify.app
-want_helper="" want_icon=""
+
+# Run on its own (curl -fsSL .../install.sh | zsh), it downloads the latest release into Application
+# Support and runs the installer there, reading answers from the keyboard rather than the pipe.
+if [[ ! -f ${0:A} || ! -d $here/theme ]]; then
+  dest="$HOME/Library/Application Support/Glasswork/app"
+  print -P "%B==>%b Downloading the latest Glasswork"
+  tmp=$(mktemp -d)
+  curl -fsSL "${GLASSWORK_DOWNLOAD:-https://github.com/$repo/releases/latest/download/glasswork.tar.gz}" | tar -xz -C "$tmp"
+  mkdir -p "${dest:h}"
+  rm -rf "$dest"
+  mv "$tmp/glasswork" "$dest"
+  rm -rf "$tmp"
+  if { : </dev/tty; } 2>/dev/null; then exec zsh "$dest/install.sh" "$@" </dev/tty; else exec zsh "$dest/install.sh" "$@"; fi
+fi
+spotify=${GLASSWORK_SPOTIFY:-/Applications/Spotify.app}
+want_helper="" want_icon="" want_window=""
 for arg in "$@"; do
   case $arg in
     --helper) want_helper=yes ;;
     --icon) want_icon=yes ;;
-    --theme-only) want_helper=no want_icon=no ;;
+    --window) want_window=yes ;;
+    --theme-only) want_helper=no want_icon=no want_window=no ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -25,14 +41,14 @@ ask() {
   [[ $reply == [yY]* ]]
 }
 
-[[ $(uname) == Darwin ]] || fail "Duo is a theme for Spotify on macOS."
+[[ $(uname) == Darwin ]] || fail "Glasswork is a theme for Spotify on macOS."
 [[ -d $spotify ]] || fail "Spotify isn't in /Applications. Install it from https://www.spotify.com/download and open it once."
 [[ -d "$HOME/Library/Application Support/Spotify" ]] ||
-  fail "Open Spotify and sign in once before installing Duo, so it creates its settings."
+  fail "Open Spotify and sign in once before installing Glasswork, so it creates its settings."
 
 path=("$HOME/.spicetify" /opt/homebrew/bin /usr/local/bin $path)
 if ! command -v spicetify >/dev/null; then
-  say "Duo needs Spicetify, which applies themes to Spotify."
+  say "Glasswork needs Spicetify, which applies themes to Spotify."
   if command -v brew >/dev/null; then
     ask "Install it with Homebrew (brew install spicetify-cli)?" || [[ ! -t 0 ]] || fail "Spicetify is required."
     brew install spicetify-cli
@@ -46,46 +62,67 @@ fi
 say "Linking the theme into Spicetify"
 themes="$HOME/.config/spicetify/Themes"
 mkdir -p "$themes"
-[[ -L "$themes/Duo" ]] || rm -rf "$themes/Duo"
-ln -sfn "$here/theme" "$themes/Duo"
-spicetify config current_theme Duo color_scheme Base inject_theme_js 1 inject_css 1 replace_colors 1 >/dev/null
+[[ -L "$themes/Glasswork" ]] || rm -rf "$themes/Glasswork"
+ln -sfn "$here/theme" "$themes/Glasswork"
+spicetify config current_theme Glasswork color_scheme Base inject_theme_js 1 inject_css 1 replace_colors 1 >/dev/null
 
 say "Applying the theme (Spotify restarts)"
 spicetify backup apply 2>/dev/null || spicetify apply 2>/dev/null || spicetify restore backup apply
 
-# The icon goes first, so the helper build includes it and puts it back after Spotify updates.
-if [[ -z $want_icon ]]; then
-  print "\nOptional: Duo's app icon, with light and dark variants. It replaces the icon inside Spotify.app."
-  print "Needs Xcode 26 or later."
-  ask "Install the app icon?" && want_icon=yes || want_icon=no
+# The extras all run through Glasswork Helper, so it's offered first and the others only with it.
+# Each one can be changed later in Spotify's Settings > Theme.
+helper_post() { curl -fsS -X POST -H "Origin: https://xpui.app.spotify.com" "http://127.0.0.1:47391/$1" >/dev/null; }
+if [[ -z $want_helper ]]; then
+  print -P "\n%BGlasswork Helper%b (recommended)"
+  print "A small background app that starts at login and stays out of the menu bar. It:"
+  print "  - lets Appearance > Automatic follow macOS light and dark mode"
+  print "  - puts Glasswork back automatically after Spotify updates itself (otherwise you run 'spicetify backup apply')"
+  print "  - makes the two options below possible"
+  print "macOS may ask you to allow it to modify apps, because Spotify's updates replace the app."
+  [[ -x $here/helper/glasswork-helper ]] || print "Needs the Xcode Command Line Tools (xcode-select --install)."
+  ask "Install Glasswork Helper?" && want_helper=yes || want_helper=no
 fi
-if [[ $want_icon == yes ]]; then
-  if xcrun -f actool >/dev/null 2>&1; then
-    say "Installing the app icon"
-    "$here/icon/install.sh"
+if [[ $want_helper == yes ]]; then
+  if [[ -x $here/helper/glasswork-helper ]] || xcode-select -p >/dev/null 2>&1; then
+    say "Installing Glasswork Helper"
+    "$here/helper/install.sh"
   else
-    print -P "%F{yellow}Skipped the icon:%f it needs Xcode (actool). Install Xcode, then run icon/install.sh."
+    print -P "%F{yellow}Skipped Glasswork Helper:%f run xcode-select --install, then ./install.sh again."
+    want_helper=no
   fi
 fi
 
-if [[ -z $want_helper ]]; then
-  print "\nOptional: Duo Appearance, a small background app that:"
-  print "  - lets Appearance > Automatic follow macOS light and dark mode"
-  print "  - reapplies the theme (and icon) automatically after Spotify updates itself"
-  print "It starts at login. It never edits Spotify's program or signs it again unless you turn on"
-  print "Settings > Theme > Light window frame, which explains each step before it runs."
-  print "Needs the Xcode Command Line Tools (xcode-select --install)."
-  ask "Install Duo Appearance?" && want_helper=yes || want_helper=no
-fi
 if [[ $want_helper == yes ]]; then
-  if command -v swiftc >/dev/null; then
-    say "Installing Duo Appearance"
-    "$here/helper/install.sh"
-  else
-    print -P "%F{yellow}Skipped Duo Appearance:%f run xcode-select --install, then helper/install.sh."
+  if [[ -z $want_icon ]]; then
+    print -P "\n%BApp icon%b"
+    print "Replaces Spotify's icon in the Dock and Finder with Glasswork's, which has light and dark versions."
+    print "Spotify's own icon is saved, and turning the option off puts it back."
+    ask "Use Glasswork's app icon?" && want_icon=yes || want_icon=no
+  fi
+  if [[ $want_icon == yes ]]; then
+    say "Installing the app icon"
+    helper_post icon/on || print -P "%F{yellow}Couldn't reach Glasswork Helper;%f turn on Settings > Theme > App icon instead."
+  fi
+
+  if [[ -z $want_window ]]; then
+    print -P "\n%BWindow frame follows light and dark mode%b"
+    print "Spotify always draws its window frame and traffic-light buttons dark, even in light mode."
+    print "Glasswork Helper can rename one setting inside the Spotify app so they follow macOS's light and dark"
+    print "mode, like other apps. To do that:"
+    print "  - Spotify quits and reopens."
+    print "  - The Spotify app is edited, then signed again on this Mac, because macOS won't open an edited app"
+    print "    otherwise. No developer account or tools are needed."
+    print "  - macOS may ask you to allow Glasswork Helper to modify apps, and Spotify may ask once for your"
+    print "    Mac password to use its keychain: click Always Allow."
+    print "After Spotify updates, Glasswork Helper makes the change again. Turning the option off undoes it."
+    ask "Let the window frame follow light and dark mode?" && want_window=yes || want_window=no
+  fi
+  if [[ $want_window == yes ]]; then
+    say "Letting the window frame follow light and dark mode (Spotify quits and reopens)"
+    helper_post window/on || print -P "%F{yellow}Couldn't reach Glasswork Helper;%f turn on Settings > Theme > Window frame follows light and dark mode instead."
   fi
 fi
 
 print
-say "Done. In Spotify, open Settings > Theme to pick a preset and adjust each option."
-print "Keep this folder where it is: Spicetify loads the theme from it. To update later, run ./update.sh."
+say "Done. In Spotify, open Settings > Theme to choose the Mac or Spotify style and change any of these options."
+print "To update later, run: zsh \"$here/update.sh\""

@@ -401,9 +401,11 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
   function applyLooks() {
     const mac = look("style") === "mac";
-    for (const [key, value] of Object.entries(MAC)) root.classList.toggle(`duo-${key}-${value}`, mac);
+    // With the docked player the sidebar ends at the bar, so the account button stays in the toolbar.
+    const floating = mac && look("player") === "floating";
+    for (const [key, value] of Object.entries(MAC)) root.classList.toggle(`duo-${key}-${value}`, mac && (key !== "account" || floating));
     root.classList.toggle("duo-accent-macos", look("accent") === "macos");
-    root.classList.toggle("duo-player-floating", mac && look("player") === "floating");
+    root.classList.toggle("duo-player-floating", floating);
     applyFilters();
     syncSearchPlaceholder();
     requestAnimationFrame(placeAccount);

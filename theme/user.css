@@ -2941,3 +2941,18 @@ html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floa
 html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-player-floating) .Root__main-view .os-scrollbar-vertical {
   bottom: 89px !important;
 }
+/* With the docked player the account button stays in the toolbar, in Spotify's far-right corner; the panel
+   button rests beside it and the panel's own header leaves it room. */
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-account-sidebar) .Root__globalNav [data-testid=user-widget-link] {
+  position: absolute !important;
+  top: 14px;
+  left: calc(100% - 50px);
+  margin: 0 !important;
+  z-index: 2;
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-account-sidebar) .main-actionButtons > .duo-panel-button {
+  left: calc(100% - max(var(--duo-panel-width, 0px) - 14px, 94px));
+}
+html.duo-toolbar-mac.duo-searchfield-right.duo-layout-panes:not(.duo-account-sidebar) .Root__right-sidebar :is([data-duo-panel-bar], .main-nowPlayingView-headerContainer) {
+  padding-right: 58px !important;
+}
