@@ -34,6 +34,12 @@ Needs the Spotify app from spotify.com, not the Microsoft Store version. Light m
 Windows automatically, so the toolbar gets a light and dark button instead. The extras below are
 macOS only.
 
+### Spicetify Marketplace
+
+Glasswork is also in the Spicetify Marketplace, on macOS and Windows. That installs the theme alone,
+without Glasswork Helper, so light mode won't follow your Mac automatically and the theme needs
+`spicetify backup apply` after Spotify updates. The script above adds the helper.
+
 ## Features
 
 - Light mode that follows your macOS system appearance

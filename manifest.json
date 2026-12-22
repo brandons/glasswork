@@ -1,0 +1,11 @@
+{
+  "name": "Glasswork",
+  "description": "Liquid Glass and other macOS aesthetics for Spotify. For light mode that follows your Mac automatically and a theme that reapplies itself after Spotify updates, install it with the one-line script in the README instead, which adds Glasswork Helper (macOS only).",
+  "preview": "screenshots/album-light.jpg",
+  "readme": "README.md",
+  "usercss": "theme/user.css",
+  "schemes": "theme/color.ini",
+  "include": ["https://cdn.jsdelivr.net/gh/brandons/glasswork@main/theme/theme.js"],
+  "authors": [{ "name": "Brandon Solen", "url": "https://github.com/brandons" }],
+  "tags": ["macos", "light", "dark", "glass"]
+}
