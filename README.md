@@ -2,7 +2,7 @@
 
 A Spicetify theme that brings Liquid Glass and other macOS aesthetics to Spotify.
 
-![Glasswork in light mode](screenshots/album-light.jpg)
+![Glasswork in dark and light mode](screenshots/artist-split.jpg)
 
 ## Install
 
@@ -53,9 +53,9 @@ without Glasswork Helper, so light mode won't follow your Mac automatically and 
 
 Everything can be turned on or off in Settings > Theme.
 
-![Dark mode](screenshots/album-dark.jpg)
-![Artist page with Now Playing](screenshots/artist-dark.jpg)
-![Theme settings](screenshots/settings-light.jpg)
+![Albums scrolling under the glass sidebars, toolbar and player](screenshots/shelves-split.jpg)
+![Album page in light mode](screenshots/album-light.jpg)
+![Theme settings in dark mode](screenshots/settings-dark.jpg)
 
 ## Extras
 
