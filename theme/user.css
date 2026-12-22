@@ -879,6 +879,20 @@ html.gw-controls-mac button[data-encore-id=buttonPrimary]:not([class*=icon-only]
   width: 14px;
   height: 14px;
 }
+/* Some buttons (Home's large card's Preview) hold their icon and label directly instead of inside one
+   span: the button alone is the capsule, with the icon beside the label. */
+html.gw-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]):has(> [class*=icon-wrapper]) {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px !important;
+}
+html.gw-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]):has(> [class*=icon-wrapper]) > span,
+html.gw-controls-mac button[data-encore-id=buttonSecondary]:not([class*=icon-only]):has(> [class*=icon-wrapper]):hover > span {
+  height: auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
 
 /* Track lists as a Mac table: quiet header, sorted column in bold, striped rows, accent selection. */
 html.gw-controls-mac .main-trackList-trackListHeaderRow {
@@ -3207,4 +3221,13 @@ html.gw-toolbar-mac.gw-np-expanded [data-gw-np-expanded] > :first-child {
 }
 html.gw-toolbar-mac.gw-np-expanded .Root__globalNav [data-testid=user-widget-link] {
   visibility: hidden !important;
+}
+
+/* Home's grid of large cards at the bottom: each card is a carousel Spotify lets a trackpad swipe through.
+   They stay put on their first slide instead, so the grid never moves sideways. */
+html .main-home-content > section[data-shelf=shelf] .search-searchCategory-categoryGrid {
+  overflow-x: hidden !important;
+}
+html .main-home-content > section[data-shelf=shelf] .search-searchCategory-contentArea > :not(.search-searchCategory-categoryGrid) {
+  display: none !important;
 }
