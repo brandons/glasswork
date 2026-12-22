@@ -1868,6 +1868,14 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar .m
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar :is([data-gw-panel-bar], .main-nowPlayingView-headerContainer) {
   padding-left: 62px !important;
 }
+/* Once a view scrolls, Spotify adds a class to its title row that drops a dark shadow over the list. The
+   glass panel separates them with a hairline instead, as the account bar does. */
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar .main-nowPlayingView-headerContainer {
+  box-shadow: none !important;
+}
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar .main-nowPlayingView-headerContainer:not([class="main-nowPlayingView-headerContainer"]) {
+  box-shadow: inset 0 -0.5px 0 var(--gw-panel-edge) !important;
+}
 /* Spotify draws dark inverse corners beside the panel to fake a rounded page edge; the page now runs
    under the panel, so they would only show as black notches. */
 html.gw-layout-panes .Root__right-sidebar-fauxMainViewEnd {
