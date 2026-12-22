@@ -1728,6 +1728,8 @@ html.gw-toolbar-mac.gw-searchfield-right .main-actionButtons > button::before {
    (--gw-actions, from theme.js), and the actions, now plain buttons, slide back over that space. */
 html.gw-toolbar-mac.gw-searchfield-right.gw-toolbar-grouped .custom-navlinks-scrollable_container {
   margin-right: calc(-2px - var(--gw-actions) * 46px);
+  /* Spicetify caps the strip at four apps' width, which the actions would overflow into a scroll arrow. */
+  max-width: none !important;
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-toolbar-grouped .spicetify-sc-scroller > div {
   margin-right: 0;
@@ -1990,6 +1992,28 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar as
    sits at the leading edge of the panel's strip, replacing the panel's own hide button. */
 .gw-panel-button {
   display: none;
+}
+/* Light and dark button (theme.js): with Spotify's own toolbar it matches What's New beside it; with the
+   Mac toolbar it joins the glass capsule like the other actions. */
+.gw-appearance-button {
+  display: none;
+}
+html.gw-appearance-toggle .main-actionButtons > .gw-appearance-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-subdued);
+}
+html.gw-appearance-toggle:not(.gw-toolbar-mac) .main-actionButtons > .gw-appearance-button:hover {
+  color: var(--text-base);
+  transform: scale(1.04);
 }
 html.gw-toolbar-mac.gw-searchfield-right .main-actionButtons > .gw-panel-button {
   display: flex;

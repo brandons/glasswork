@@ -286,6 +286,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (light === root.classList.contains(LIGHT_CLASS)) return;
     root.classList.add("gw-switching");
     root.classList.toggle(LIGHT_CLASS, light);
+    syncAppearanceButton();
     syncMiniPlayer();
     setTimeout(() => root.classList.remove("gw-switching"), 400);
   }
@@ -308,14 +309,21 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   }
   scheme.addEventListener("change", applyAppearance);
 
+  // Whether Glasswork Helper has answered on this Mac, remembered so the light and dark button's default
+  // doesn't flash on at launch while the helper connects. It's forgotten if a session starts without it.
+  const HELPER = "gw:helper";
+  let helperAnswered = false;
   function connect() {
     const events = new EventSource(`${ENDPOINT}/events`);
     events.onmessage = (e) => {
       systemMode = e.data.trim();
+      helperAnswered = true;
+      if (!localStorage.getItem(HELPER)) { localStorage.setItem(HELPER, "1"); applyFilters(); }
       applyAppearance();
     };
     // EventSource retries on its own; until the helper answers, auto mode stays dark.
     events.onerror = () => {
+      if (!helperAnswered && localStorage.getItem(HELPER)) { localStorage.removeItem(HELPER); applyFilters(); }
       if (events.readyState === EventSource.CLOSED) setTimeout(connect, 5000);
     };
   }
@@ -356,13 +364,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
     { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "gw-preload" },
     { key: "lyrics", label: "Fill in missing lyrics", detail: "When Spotify has no lyrics for a song, looks it up on LRCLIB, a free lyrics database. Sends the song's title and artist to lrclib.net.", className: "gw-lrclib" },
+    { key: "appearancebutton", label: "Light and dark button", detail: "Adds a button to the toolbar that switches between light and dark. On unless Glasswork Helper is installed on a Mac, since without it Automatic can't follow the system.", className: "gw-appearance-toggle" },
     { key: "refraction", label: "Refraction", detail: "Toolbar buttons bend the page behind them at their edges, like Liquid Glass. Uses a little more graphics power while scrolling.", className: "gw-refraction", mac: true },
     { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "gw-instant-art" },
   ];
   // Settings > Theme. Style sets the whole design; everything else works with either style.
   const GROUPS = [
     { title: "", items: ["style"] },
-    { title: "Appearance", items: ["appearance", "lightwindow", "appicon", "accent", "player", "density"] },
+    { title: "Appearance", items: ["appearance", "appearancebutton", "lightwindow", "appicon", "accent", "player", "density", "refraction"] },
     { title: "Home", items: ["podcasts", "audiobooks", "promotions"] },
     { title: "Now Playing", items: ["expandlyrics", "nowplaying"] },
     { title: "Playback and social", items: ["lyrics", "smartshuffle", "social", "studio"] },
@@ -734,6 +743,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     on.compactheaders = on.compactlibrary = look("density") === "compact";
     on.preload = on.instantart = true;
     if (!("refraction" in on)) on.refraction = true;
+    if (!("appearancebutton" in on)) on.appearancebutton = /Windows/.test(navigator.userAgent) || !localStorage.getItem(HELPER);
     return on;
   };
 
@@ -741,6 +751,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const on = loadFilters();
     for (const { key, className } of FILTERS) root.classList.toggle(className || `gw-hide-${key}`, !!on[key]);
     syncLens();
+    addPanelButton();
     if (window.Spicetify?.Player?.data) loadLyrics();
   }
 
@@ -1216,6 +1227,24 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     }
   }
 
+  // Light and dark button (Settings > Theme): picks the opposite of what's showing, as a fixed choice.
+  function syncAppearanceButton() {
+    const button = document.querySelector(".gw-appearance-button");
+    const label = root.classList.contains(LIGHT_CLASS) ? "Switch to dark mode" : "Switch to light mode";
+    if (button && button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+  }
+  function addAppearanceButton(bar) {
+    const button = document.createElement("button");
+    button.className = "gw-appearance-button encore-internal-color-text-subdued";
+    button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.35" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.65a6.35 6.35 0 0 0 0 12.7z" fill="currentColor"/></svg>';
+    button.addEventListener("click", () => {
+      localStorage.setItem(APPEARANCE, root.classList.contains(LIGHT_CLASS) ? "dark" : "light");
+      applyAppearance();
+    });
+    bar.append(button);
+    syncAppearanceButton();
+  }
+
   function addPanelButton() {
     const bar = document.querySelector(".main-actionButtons");
     if (!bar) return;
@@ -1234,6 +1263,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       });
       bar.append(button);
     }
+    // The light and dark button goes last among the actions, before the panel button.
+    if (!bar.querySelector(".gw-appearance-button")) addAppearanceButton(bar);
+    const appearanceButton = bar.querySelector(".gw-appearance-button");
+    if (appearanceButton.nextElementSibling !== button) button.before(appearanceButton);
     // What's New, Friend Activity and the rest join the Spicetify apps' capsule; user.css widens it by
     // one button per action showing.
     const actions = [...bar.children].filter((e) => e !== button && getComputedStyle(e).display !== "none").length;
