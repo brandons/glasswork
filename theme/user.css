@@ -52,7 +52,8 @@ html.gw-light .Root__nav-bar {
 
 /* Playlist/album headers: Spotify darkens the artwork color with black overlays so white type reads.
    In light mode, veil it with white instead so the black type reads, and fade the action bar the same way. */
-html.gw-light .main-entityHeader-backgroundColor:not(.main-entityHeader-overlay) {
+html.gw-light .main-entityHeader-backgroundColor:not(.main-entityHeader-overlay),
+html.gw-light .main-entityHeader-containerNormal > [style*="--background-base"] {
   box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.6);
 }
 html.gw-light .main-entityHeader-overlay {
@@ -60,6 +61,11 @@ html.gw-light .main-entityHeader-overlay {
 }
 html.gw-light .main-actionBarBackground-background {
   background-image: linear-gradient(rgba(255, 255, 255, 0.6) 0%, var(--background-base) 100%);
+}
+/* Newer builds draw that band as the action bar's sibling, a gradient from the header color to clear;
+   the same veil as the header keeps the two matching. */
+html.gw-light :has(> .main-actionBar-ActionBarContainer) > [style*="--background-base"] {
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.6);
 }
 
 /* Lyrics card: Spotify tints it with a dark shade of the artwork. Lighten the tint and the type. */
