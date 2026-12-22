@@ -2997,7 +2997,7 @@ html.gw-player-floating.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Roo
 /* One-row card shelves (artist, album and playlist pages), in panes: Spotify fits as many cards as the page
    is wide and hides the rest, and the page doesn't narrow when the panel opens over it. The row scrolls
    sideways instead, with every card in it, running under both sidebars like Home's shelves. */
-html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] {
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer:is([style*="--row-count: 1;"], [style$="--row-count: 1"]) {
   grid-template-columns: none !important;
   grid-template-rows: auto !important;
   grid-auto-flow: column !important;
@@ -3012,17 +3012,22 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__s
   padding-right: calc(12px + var(--gw-panel-width, 0px)) !important;
   scroll-padding-left: calc(13px + var(--gw-page-inset, 0px));
 }
-html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"]::-webkit-scrollbar {
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer:is([style*="--row-count: 1;"], [style$="--row-count: 1"])::-webkit-scrollbar {
   display: none;
 }
-html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] > * {
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer:is([style*="--row-count: 1;"], [style$="--row-count: 1"]) > * {
   scroll-snap-align: start;
 }
-html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] > [class*=legacy-box] {
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer:is([style*="--row-count: 1;"], [style$="--row-count: 1"]) > [class*=legacy-box] {
   display: flex !important;
 }
-html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer[style*="--row-count: 1"] > :not([class*=legacy-box]) {
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child .main-gridContainer-gridContainer:is([style*="--row-count: 1;"], [style$="--row-count: 1"]) > :not([class*=legacy-box]) {
   display: contents !important;
+}
+/* A playlist's "You might also like" sits in a wrapper Spotify skips rendering while it's offscreen
+   (content-visibility), which also clips the row to the page between the sidebars. */
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-view-container__scroll-node-child :has(> * > section > .main-gridContainer-gridContainer:is([style*="--row-count: 1;"], [style$="--row-count: 1"])) {
+  content-visibility: visible !important;
 }
 
 /* Below the header, the page's own background reaches under both sidebars too. Spotify paints the header
