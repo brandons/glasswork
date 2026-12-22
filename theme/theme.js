@@ -1027,7 +1027,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       await new Promise((r) => setTimeout(r, 50));
     }
   }
-  const FILTER_GLYPH = '<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h13M5 9h8M7.5 13.5h3"/></svg>';
+  const FILTER_GLYPH = '<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M2 4.75h14M4.75 9h8.5M7.25 13.25h3.5"/></svg>';
   function openScopeMenu(button) {
     closeScopeMenu();
     const { scopes, selected } = readScopes();

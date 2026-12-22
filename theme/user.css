@@ -326,6 +326,7 @@ html.gw-menus-mac [data-encore-id=menuRow] {
 }
 html.gw-menus-mac [data-encore-id=menuRow] * {
   min-height: 0 !important;
+  font-size: 13px !important;
 }
 html.gw-menus-mac [data-encore-id=menuRow] svg {
   width: 14px !important;
@@ -372,7 +373,7 @@ html.gw-menus-mac [data-encore-id=popover] [data-encore-id=menu] {
   min-height: 0 !important;
 }
 /* As in Mac menus, once any row has an icon, every label starts in the same column. */
-html.gw-menus-mac [data-encore-id=menu]:has([data-encore-id=menuRow] > :first-child svg) [data-encore-id=menuRow]:not(:has(svg)) {
+html.gw-menus-mac [data-encore-id=menu]:has([data-encore-id=menuRow] > :first-child svg) [data-encore-id=menuRow]:not(:has(svg)):not(:has(> :first-child:empty)) {
   padding-left: 34px !important;
 }
 /* A submenu's search field is a compact Mac search field: a filled rounded rectangle, no rim. */
@@ -2030,9 +2031,11 @@ html.gw-toolbar-mac .Root__globalNav :is(.main-globalNav-historyButtons, .spicet
 html.gw-toolbar-mac .Root__globalNav .main-globalNav-historyButtons button:disabled {
   opacity: 0.4;
 }
+/* Semibold, as in macOS 26's glass search fields (Messages), the same as the library's. */
 html.gw-toolbar-mac.gw-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection input::placeholder {
   color: var(--gw-glass-glyph) !important;
   opacity: 0.9;
+  font-weight: 600 !important;
 }
 html.gw-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection :is(svg, .main-globalNav-searchIcon) {
   color: var(--gw-glass-glyph) !important;
@@ -2327,10 +2330,12 @@ html.gw-libraryheader-mac.gw-toolbar-mac:not(.gw-sidebar-collapsed) .Root__nav-b
 html.gw-libraryheader-mac.gw-toolbar-mac:not(.gw-sidebar-collapsed) .Root__nav-bar .x-filterBox-searchIconContainer svg {
   width: 13px !important;
   height: 13px !important;
+  color: var(--gw-glass-glyph) !important;
 }
 html.gw-libraryheader-mac.gw-toolbar-mac:not(.gw-sidebar-collapsed) .Root__nav-bar .x-filterBox-expandButton::after,
 html.gw-libraryheader-mac.gw-toolbar-mac:not(.gw-sidebar-collapsed) .Root__nav-bar .x-filterBox-filterInput::placeholder {
-  color: var(--text-subdued) !important;
+  color: var(--gw-glass-glyph) !important;
+  opacity: 0.9;
   font-size: 13px !important;
   font-weight: 600 !important;
 }
@@ -2756,8 +2761,8 @@ html.gw-libraryheader-mac.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:no
   background: var(--gw-hairline-strong);
 }
 html.gw-libraryheader-mac.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-sidebar-collapsed) .main-yourLibraryX-headerContent .gw-library-filter svg {
-  width: 18px;
-  height: 18px;
+  width: 18px !important;
+  height: 18px !important;
 }
 html.gw-libraryheader-mac.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-sidebar-collapsed) .main-yourLibraryX-rootListHeader .x-filterBox-filterInputContainer,
 html.gw-libraryheader-mac.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-sidebar-collapsed) .main-yourLibraryX-rootListHeader > div > :has(.x-filterBox-filterInputContainer) {
