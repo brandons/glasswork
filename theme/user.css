@@ -2466,6 +2466,13 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .view-homeShortcutsGrid
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
+/* Spotify switches the tile names between 14px and 16px bold with the page's width, so they jumped when the
+   right panel opened. One size, semibold like the library's names. */
+html.gw-toolbar-mac .view-homeShortcutsGrid-name {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+}
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .view-homeShortcutsGrid-grid::-webkit-scrollbar {
   display: none;
 }
