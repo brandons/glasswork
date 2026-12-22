@@ -450,6 +450,10 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const open = panel?.querySelector(".Root__right-sidebar-expanded");
     const width = `${open ? Math.round(panel.getBoundingClientRect().width) : 0}px`;
     if (root.style.getPropertyValue("--gw-panel-width") !== width) root.style.setProperty("--gw-panel-width", width);
+    // The panel button rests 50px from the toolbar's end (94px with the account there) and slides left
+    // only once the panel is wider than that.
+    const shift = `${Math.max(parseInt(width) - (root.classList.contains("gw-account-sidebar") ? 64 : 108), 0)}px`;
+    if (root.style.getPropertyValue("--gw-panel-shift") !== shift) root.style.setProperty("--gw-panel-shift", shift);
     requestAnimationFrame(fitSearch);
   }
   const panelObserver = new ResizeObserver(syncPanelWidth);
@@ -1237,7 +1241,15 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.top < 60);
     const left = edges(".main-globalNav-historyButtons, .main-globalNav-searchContainer > button[aria-label=Home], .custom-navlinks-scrollable_container, .main-actionButtons > :not(.gw-panel-button)");
-    const right = edges(".gw-panel-button, [data-testid=user-widget-link]");
+    // The panel button may be mid-slide; measure where it will come to rest.
+    const panelButton = nav.querySelector(".gw-panel-button");
+    const right = edges("[data-testid=user-widget-link]");
+    if (panelButton?.offsetWidth) {
+      const r = panelButton.getBoundingClientRect();
+      const moved = parseFloat(getComputedStyle(panelButton).translate) || 0;
+      const shift = parseFloat(root.style.getPropertyValue("--gw-panel-shift")) || 0;
+      if (r.top < 60) right.push({ left: r.left - moved - shift });
+    }
     if (!left.length) return;
     const from = Math.round(Math.max(...left.map((r) => r.right)) - origin + 12);
     const to = Math.round((right.length ? Math.min(...right.map((r) => r.left)) : nav.getBoundingClientRect().right - 14) - origin - 12);

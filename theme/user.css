@@ -2074,12 +2074,18 @@ html.gw-toolbar-mac .Root__globalNav .main-globalNav-searchInputSection :is(svg,
   color: var(--gw-glass-glyph) !important;
 }
 /* The button rides the panel's leading edge while it's open and rests at the toolbar's end when it's
-   closed; both follow the animated panel width, so it travels with the panel instead of jumping. */
+   closed. It travels with a transform (--gw-panel-shift, from theme.js) on the compositor, in step with
+   the panel, so it doesn't stutter while Spotify builds the panel's contents. */
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-actionButtons > .gw-panel-button {
   position: absolute;
   top: 14px;
-  left: calc(100% - max(var(--gw-panel-width, 0px) - 14px, 50px));
+  left: calc(100% - 50px);
   margin: 0;
+  translate: calc(-1 * var(--gw-panel-shift, 0px)) 0;
+}
+/* Toolbar buttons otherwise drop all transitions (their hover lights at once, like Finder's). */
+html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__globalNav .main-actionButtons > button.gw-panel-button {
+  transition: translate 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar button[aria-label="Hide Now Playing view"] {
   display: none !important;
@@ -2088,15 +2094,9 @@ html.gw-toolbar-mac .Root__globalNav .gw-panel-button svg {
   fill: none !important;
 }
 
-/* Right panel motion (theme.js). The page's width follows the panel's, so it animates with it. */
-@property --gw-panel-width {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes {
-  transition: --gw-panel-width 280ms cubic-bezier(0.32, 0.72, 0, 1);
-}
+/* Right panel motion (theme.js). The page takes the panel's new width at once: animating --gw-panel-width
+   restyled the whole page every frame and made the slide stutter. What travels with the panel (the
+   floating player, the panel button) slides on the compositor instead. */
 @keyframes gw-panel-in {
   from { transform: translateX(100%); }
 }
@@ -2960,11 +2960,14 @@ html.gw-toolbar-mac .Root__globalNav .main-globalNav-historyButtons > button:hov
 }
 
 /* Floating player with panes: Spotify resizes its grid columns at once when the panel opens or closes, so
-   the capsule spans the main and panel columns and holds back the animated panel width instead. */
+   the capsule spans the main and panel columns and stays centered over the page beside the panel. */
 html.gw-player-floating.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__now-playing-bar {
   grid-area: now-playing-bar / main-view / now-playing-bar / right-sidebar !important;
   width: min(calc(100% - 40px - var(--gw-panel-width, 0px)), 860px);
-  margin-right: var(--gw-panel-width, 0px) !important;
+  /* It slides with a transform, on the compositor, so it stays smooth while Spotify builds the panel's
+     contents. */
+  translate: calc(var(--gw-panel-width, 0px) / -2) 0;
+  transition: translate 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* One-row card shelves (artist, album and playlist pages), in panes: Spotify fits as many cards as the page
@@ -3046,7 +3049,7 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-account-sidebar
   z-index: 2;
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-account-sidebar) .main-actionButtons > .gw-panel-button {
-  left: calc(100% - max(var(--gw-panel-width, 0px) - 14px, 94px));
+  left: calc(100% - 94px);
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-account-sidebar) .Root__right-sidebar :is([data-gw-panel-bar], .main-nowPlayingView-headerContainer) {
   padding-right: 58px !important;
