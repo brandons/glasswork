@@ -427,6 +427,67 @@ html.gw-menus-mac [data-encore-id=menuRow][aria-haspopup] > :not(:first-child) s
 html.gw-menus-mac [data-encore-id=menuRow][aria-haspopup] > :not(:first-child) svg[data-encore-id=icon] path {
   display: none;
 }
+/* Menus whose rows carry a description (the library's Create menu): a bare glyph in the icon column,
+   a regular title and the description as an 11pt secondary line under it, as in a Mac menu item with a
+   subtitle, instead of Spotify's icon on a large gray disc. */
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__header-side] [class*=legacy-list-row__header-side] {
+  gap: 0 !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [role=group]:has(> [class*=legacy-list-row__header-side]) {
+  align-items: flex-start !important;
+  gap: 8px !important;
+  padding: 2px 0 !important;
+  background: transparent !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__header-side],
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__header-side] [class*=list-row__slot],
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__header-side] [class*=list-row__slot] > div {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__header-side] [class*=list-row__slot] > div {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__column] {
+  gap: 1px !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__column] > span,
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__column] > span span:not([class*=tag], [class*=tag] *) {
+  font-weight: 400 !important;
+  line-height: 16px !important;
+  color: var(--text-base);
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__column] > p {
+  font-size: 11px !important;
+  line-height: 14px !important;
+  color: var(--text-subdued) !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__column] [class*=-tag][class*=tag--] {
+  padding: 0 5px !important;
+  border-radius: 4px !important;
+  background: rgba(0, 0, 0, 0.07) !important;
+  color: rgba(0, 0, 0, 0.5) !important;
+}
+html.gw-menus-mac:not(.gw-light) [data-encore-id=menuRow] [class*=legacy-list-row__column] [class*=-tag][class*=tag--] {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow]:is(:hover, [data-focused], [data-hovered]) [class*=legacy-list-row__column] [class*=-tag][class*=tag--] {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: AccentColorText !important;
+}
+html.gw-menus-mac [data-encore-id=menuRow] [class*=legacy-list-row__column] [class*=-tag][class*=tag--] * {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 15px !important;
+  color: inherit !important;
+}
 
 /* Layout: Panes. Flush panes split by hairlines instead of floating rounded cards. */
 html.gw-layout-panes { --gw-hairline: rgba(0, 0, 0, 0.1); }
