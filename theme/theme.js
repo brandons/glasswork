@@ -663,6 +663,13 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       drawLens(el);
     }
   }
+
+  // Mac windows gray their controls while another app is active.
+  const syncWindowFocus = () => root.classList.toggle("gw-window-inactive", !document.hasFocus());
+  addEventListener("blur", syncWindowFocus);
+  addEventListener("focus", syncWindowFocus);
+  syncWindowFocus();
+
   // Toolbar buttons show no tooltips, as in Mac toolbars, whose buttons are icons people already know.
   addEventListener("pointerover", (e) => {
     const over = !!e.target.closest?.(".Root__globalNav, .gw-panel-button, .main-yourLibraryX-header, .gw-library-filter");

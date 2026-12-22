@@ -922,6 +922,20 @@ html.gw-controls-mac :is([role=row][aria-selected=true], .main-trackList-selecte
 html.gw-controls-mac .main-trackList-trackListRow.main-trackList-selected * {
   color: inherit;
 }
+/* In an inactive window, selected rows turn gray with ordinary text, as Mac lists do. */
+html.gw-controls-mac.gw-window-inactive :is([role=row][aria-selected=true], .main-trackList-selected) .main-trackList-trackListRow,
+html.gw-controls-mac.gw-window-inactive .main-trackList-trackListRow.main-trackList-selected {
+  background-color: rgba(0, 0, 0, 0.1) !important;
+  --text-base: inherit;
+  --text-subdued: inherit;
+  --essential-base: inherit;
+  --essential-subdued: inherit;
+  color: inherit;
+}
+html.gw-controls-mac.gw-window-inactive:not(.gw-light) :is([role=row][aria-selected=true], .main-trackList-selected) .main-trackList-trackListRow,
+html.gw-controls-mac.gw-window-inactive:not(.gw-light) .main-trackList-trackListRow.main-trackList-selected {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
 
 /* Instant artwork: Spotify fades every image in over 250ms, even ones already in the cache. */
 html.gw-instant-art img.main-image-image.main-image-loaded {
@@ -2623,6 +2637,50 @@ html.gw-toolbar-mac.gw-glass-bright:not(.gw-light) .Root__globalNav {
   --gw-glass: rgba(255, 255, 255, 0.16);
   --gw-glass-tone: brightness(0.5) saturate(1.4);
   --gw-glass-filter: blur(8px) var(--gw-glass-tone);
+}
+/* While another app is active, toolbar, library and player controls dim to gray like a Mac window's
+   (gw-window-inactive, from theme.js), and the glass loses its lit rim and most of its tint. */
+html.gw-toolbar-mac.gw-window-inactive,
+html.gw-toolbar-mac.gw-window-inactive .Root__globalNav {
+  --gw-glass: rgba(255, 255, 255, 0.15);
+  --gw-glass-rim: linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35));
+  --gw-glass-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+}
+html.gw-toolbar-mac.gw-window-inactive:not(.gw-light),
+html.gw-toolbar-mac.gw-window-inactive:not(.gw-light) .Root__globalNav {
+  --gw-glass: rgba(255, 255, 255, 0.06);
+  --gw-glass-rim: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
+  --gw-glass-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+}
+html.gw-player-floating.gw-window-inactive .Root__now-playing-bar::after {
+  opacity: 0.35;
+}
+html.gw-player-floating.gw-window-inactive .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-overlay, .main-trackInfo-container) {
+  opacity: 0.6;
+}
+html.gw-toolbar-mac.gw-window-inactive :is(.Root__globalNav, .gw-panel-button, .main-yourLibraryX-header,
+  .Root__nav-bar .x-filterBox-filterInputContainer, .Root__now-playing-bar) :is(svg, .main-globalNav-historyButtons button > span) {
+  opacity: 0.4 !important;
+}
+/* :is() can't hold a pseudo-element, so the search fields' placeholders dim on their own. */
+html.gw-toolbar-mac.gw-window-inactive :is(.Root__globalNav, .Root__nav-bar .x-filterBox-filterInputContainer) input::placeholder {
+  opacity: 0.4 !important;
+}
+/* The library's accent tints (the playing item, the pin) go gray too, as a Mac sidebar's do. */
+html.gw-toolbar-mac.gw-window-inactive .Root__nav-bar {
+  --text-bright-accent: var(--text-base);
+  --text-positive: var(--text-base);
+  --essential-bright-accent: var(--text-subdued);
+  --essential-positive: var(--text-subdued);
+}
+/* Library rows fade a little, text and artwork alike, as Music's sidebar does in an inactive window. */
+html.gw-toolbar-mac.gw-window-inactive .Root__nav-bar .main-yourLibraryX-listItem :is([id^=listrow-title], [id^=listrow-subtitle]),
+html.gw-account-sidebar.gw-window-inactive .Root__globalNav [data-testid=user-widget-link] > *,
+html.gw-account-sidebar.gw-window-inactive .Root__globalNav [data-testid=user-widget-link]::after {
+  opacity: 0.7;
+}
+html.gw-toolbar-mac.gw-window-inactive .Root__nav-bar .main-yourLibraryX-listItem img {
+  opacity: 0.7;
 }
 /* Refraction (Settings > Theme): toolbar and library glass bends the page near its rim, like Liquid Glass, through a
    lens filter theme.js draws for each control's size (--gw-lens). */
