@@ -3300,3 +3300,50 @@ html .main-home-content > section[data-shelf=shelf] .search-searchCategory-categ
 html .main-home-content > section[data-shelf=shelf] .search-searchCategory-contentArea > :not(.search-searchCategory-categoryGrid) {
   display: none !important;
 }
+
+/* The right panel's view tabs (Queue, Recently played) are a segmented control, as Music's Playing
+   Next and History are: a gray capsule track with the chosen segment raised in it, instead of text
+   tabs with an underline. */
+html.gw-controls-mac .Root__right-sidebar [role=tablist][class*=tab-list] {
+  width: max-content !important;
+  margin-left: 12px !important;
+  gap: 0 !important;
+  height: 28px !important;
+  margin-block: auto;
+  padding: 2px !important;
+  border-radius: 999px !important;
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+html.gw-controls-mac:not(.gw-light) .Root__right-sidebar [role=tablist][class*=tab-list] {
+  background: rgba(118, 118, 128, 0.24) !important;
+}
+html.gw-controls-mac .Root__right-sidebar [role=tablist][class*=tab-list] > [role=tab] {
+  min-block-size: 0 !important;
+  height: 24px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 24px !important;
+  color: var(--text-base) !important;
+  transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+html.gw-controls-mac .Root__right-sidebar [role=tablist][class*=tab-list] > [role=tab] * {
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+}
+html.gw-controls-mac .Root__right-sidebar [role=tablist][class*=tab-list] > [role=tab]::before {
+  display: none !important;
+}
+html.gw-controls-mac .Root__right-sidebar [role=tablist][class*=tab-list] > [role=tab][aria-selected=true] {
+  background: #fff !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+}
+html.gw-controls-mac:not(.gw-light) .Root__right-sidebar [role=tablist][class*=tab-list] > [role=tab][aria-selected=true] {
+  background: rgba(255, 255, 255, 0.24) !important;
+  box-shadow: none !important;
+}
+html.gw-controls-mac .Root__right-sidebar [role=tablist][class*=tab-list] > [role=tab][aria-selected=false]:hover {
+  background: rgba(127, 127, 127, 0.12) !important;
+}
