@@ -1002,36 +1002,60 @@ html.gw-player-floating .Root__now-playing-bar {
   overflow: hidden;
   z-index: 5;
   align-self: end;
-  height: 56px !important;
+  height: 52px !important;
   min-height: 0 !important;
   justify-self: center;
   width: min(calc(100% - 40px), 860px);
-  margin: 0 0 14px !important;
+  margin: 0 0 22px !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 999px !important;
   background: var(--gw-player-glass) !important;
   box-shadow: var(--gw-player-edge) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) var(--gw-player-tone);
+  backdrop-filter: blur(24px) var(--gw-player-tone);
 }
 html.gw-player-floating {
-  --gw-player-glass: rgba(255, 255, 255, 0.72);
+  /* Apple Music's player keeps the page behind it nearly sharp but flattens it: darks lift toward gray and
+     brights fall, so the song reads over any artwork without heavy frost. */
+  --gw-player-tone: contrast(0.55) brightness(1.15) saturate(0.9);
+  --gw-player-glass: linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.4) 30% 70%, rgba(255, 255, 255, 0.25));
   --gw-player-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 html.gw-player-floating:not(.gw-light) {
-  --gw-player-glass: rgba(40, 40, 40, 0.72);
+  --gw-player-tone: contrast(0.55) brightness(0.85) saturate(0.9);
+  --gw-player-glass: linear-gradient(rgba(255, 255, 255, 0.04), rgba(30, 30, 32, 0.12) 30% 70%, rgba(255, 255, 255, 0.04));
   --gw-player-edge: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+/* The rim catches light where the glass curves toward it, top left and bottom right, and fades between. */
+html.gw-player-floating .Root__now-playing-bar {
+  position: relative;
+}
+html.gw-player-floating .Root__now-playing-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(170deg, #fff, rgba(255, 255, 255, 0.15) 30% 70%, rgba(255, 255, 255, 0.8));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+html.gw-player-floating:not(.gw-light) .Root__now-playing-bar::after {
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.06) 30% 70%, rgba(255, 255, 255, 0.35));
 }
 /* Spotify fixes this wrapper at the viewport's height and lets pages overflow it, so it has to grow
    with the page for its padding to clear the capsule at the very end. */
 html.gw-player-floating .Root__main-view .main-view-container__scroll-node-child {
   height: auto !important;
-  padding-bottom: 88px;
+  padding-bottom: 96px;
 }
 /* Lyric Share (Marketplace) pins its button 28px from the window bottom, on top of the capsule. */
 html.gw-player-floating .ls-btn-float {
-  bottom: 84px !important;
+  bottom: 92px !important;
   padding: 0 14px;
   height: 32px;
   gap: 6px;
@@ -1082,7 +1106,7 @@ html.gw-player-floating .main-nowPlayingBar-nowPlayingBar {
   grid-template-rows: 1fr auto;
   grid-template-areas: "controls info right" "controls progress right";
   column-gap: 12px;
-  height: 56px !important;
+  height: 52px !important;
   padding: 4px 14px 5px 12px !important;
 }
 html.gw-player-floating :is(.main-nowPlayingBar-center, .main-nowPlayingBar-center > .player-controls) {
@@ -1116,12 +1140,15 @@ html.gw-player-floating .main-nowPlayingWidget-nowPlaying {
 html.gw-player-floating .main-nowPlayingWidget-nowPlaying :is([data-testid=cover-art-image], .main-coverSlotCollapsed-container, .main-nowPlayingWidget-coverArt) {
   width: 34px !important;
   height: 34px !important;
+  border-radius: 6px !important;
 }
-html.gw-player-floating .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-name, [data-testid=context-item-info-title]) * {
+html.gw-player-floating .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-name, [data-testid=context-item-info-title], .main-trackInfo-overlay [data-testid=context-item-link]) :is(*, :scope) {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+html.gw-player-floating .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-artists, [data-testid=context-item-info-subtitles], [data-testid=now-playing-widget-v2-byline]) :is(*, :scope) {
   font-size: 13px !important;
-}
-html.gw-player-floating .main-nowPlayingWidget-nowPlaying :is(.main-trackInfo-artists, [data-testid=context-item-info-subtitles]) * {
-  font-size: 11px !important;
+  color: color-mix(in srgb, var(--text-base) 85%, transparent) !important;
 }
 html.gw-player-floating .playback-bar {
   grid-area: progress;
@@ -1196,6 +1223,12 @@ html.gw-player-floating [data-testid=control-button-playpause] > span {
 }
 html.gw-player-floating:not(.gw-light) [data-testid=control-button-playpause] > span {
   color: rgba(255, 255, 255, 0.92) !important;
+}
+/* Apple Music draws the transport and the right-hand controls in full white (black in light mode);
+   only shuffle and repeat stay dim until they are on. */
+html.gw-player-floating :is([data-testid=control-button-skip-back], [data-testid=control-button-skip-forward],
+  .main-nowPlayingBar-extraControls button, .main-nowPlayingBar-volumeBar button) {
+  color: var(--text-base) !important;
 }
 html.gw-player-floating [data-testid=control-button-playpause] svg {
   width: 24px !important;
@@ -1943,7 +1976,7 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__main-view .os-sc
 }
 /* The track also stops above the floating player. */
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes.gw-player-floating .Root__main-view .os-scrollbar-vertical {
-  bottom: 74px !important;
+  bottom: 82px !important;
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__right-sidebar :is(.Root__right-sidebar-peek, .Root__right-sidebar-overlayWrapper, .Root__right-sidebar-peekContent, aside, aside > div:first-child, .main-nowPlayingView-container) {
   background-color: transparent !important;
