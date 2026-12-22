@@ -79,11 +79,11 @@ if [[ -z $want_helper ]]; then
   print "  - puts Glasswork back automatically after Spotify updates itself (otherwise you run 'spicetify backup apply')"
   print "  - makes the two options below possible"
   print "macOS may ask you to allow it to modify apps, because Spotify's updates replace the app."
-  [[ -x $here/helper/glasswork-helper ]] || print "Needs the Xcode Command Line Tools (xcode-select --install)."
+  [[ -d "$here/helper/Glasswork Helper.app" ]] || print "Needs the Xcode Command Line Tools (xcode-select --install)."
   ask "Install Glasswork Helper?" && want_helper=yes || want_helper=no
 fi
 if [[ $want_helper == yes ]]; then
-  if [[ -x $here/helper/glasswork-helper ]] || xcode-select -p >/dev/null 2>&1; then
+  if [[ -d "$here/helper/Glasswork Helper.app" ]] || xcode-select -p >/dev/null 2>&1; then
     say "Installing Glasswork Helper"
     "$here/helper/install.sh"
   else

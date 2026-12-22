@@ -1,5 +1,8 @@
 #!/bin/zsh
-# Packages a release: everything an install needs, with Glasswork Helper already built, as dist/glasswork.tar.gz.
+# Packages a release: everything an install needs, with Glasswork Helper.app already built and signed, as
+# dist/glasswork.tar.gz. In the release workflow the app is signed with Developer ID (GLASSWORK_SIGN_IDENTITY) and
+# notarized (tools/notarize.sh, when GLASSWORK_NOTARY_KEY is set); otherwise it's signed with whatever identity
+# this Mac has, or ad hoc.
 # Usage: tools/package.sh              packages the last commit (what a tagged release contains)
 #        tools/package.sh --worktree   packages the working tree, uncommitted changes included, for testing
 # Run helper/build.sh first.
@@ -16,7 +19,8 @@ if [[ ${1:-} == --worktree ]]; then
   rm -f "$index"
 fi
 git -C "$root" archive --format=tar --prefix=glasswork/ "$tree" | tar -x -C "$stage"
-cp "$root/helper/glasswork-helper" "$stage/glasswork/helper/"
+"$root/helper/bundle.sh" "$stage/glasswork/helper" "${GLASSWORK_SIGN_IDENTITY:-}"
+[[ -n ${GLASSWORK_NOTARY_KEY:-} ]] && "$root/tools/notarize.sh" "$stage/glasswork/helper/Glasswork Helper.app"
 mkdir -p "$root/dist"
 tar -czf "$root/dist/glasswork.tar.gz" -C "$stage" glasswork
 rm -rf "$stage"

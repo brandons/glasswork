@@ -18,36 +18,15 @@ if [[ "${1:-}" == "uninstall" ]]; then
 fi
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$HOME/Library/LaunchAgents"
-# Releases include the program already built (helper/build.sh); a clone of the repository compiles it here.
-if [[ -x "$here/glasswork-helper" ]]; then
-  cp "$here/glasswork-helper" "$app/Contents/MacOS/glasswork-helper"
+mkdir -p "${app:h}" "$HOME/Library/LaunchAgents"
+# Releases include the app already built, signed with Developer ID and notarized, so it's copied as it is. A clone of
+# the repository builds it here and signs it with the developer identity in the keychain, if there is one.
+if [[ -d "$here/Glasswork Helper.app" ]]; then
+  ditto "$here/Glasswork Helper.app" "$app"
 else
-  swiftc -O "$here/GlassworkHelper.swift" -o "$app/Contents/MacOS/glasswork-helper"
+  [[ -x "$here/glasswork-helper" ]] || "$here/build.sh"
+  "$here/bundle.sh" "${app:h}"
 fi
-
-# Glasswork's app icon, which the helper installs when Settings > Theme > App icon is on. It's compiled ahead of
-# time (icon/build.sh), so no Xcode is needed here.
-mkdir -p "$app/Contents/Resources"
-cp "$here/../icon/compiled/Assets.car" "$app/Contents/Resources/SpotifyAssets.car"
-cp "$here/../icon/compiled/AppIcon.icns" "$app/Contents/Resources/SpotifyIcon.icns"
-
-cat > "$app/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleIdentifier</key><string>$label</string>
-  <key>CFBundleName</key><string>Glasswork Helper</string>
-  <key>CFBundleExecutable</key><string>glasswork-helper</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>LSUIElement</key><true/>
-</dict>
-</plist>
-PLIST
-# A real identity keeps the App Management grant across rebuilds; ad-hoc signatures lose it each time.
-identity=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application|Apple Development/ { print $2; exit }')
-codesign --force --sign "${identity:--}" "$app"
 
 cat > "$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

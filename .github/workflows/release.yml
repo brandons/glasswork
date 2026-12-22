@@ -1,6 +1,12 @@
 # Pushing a version tag (git tag v1.0.0 && git push origin v1.0.0) runs the checks, then publishes a release
-# with glasswork.tar.gz: the theme, the compiled icon and Glasswork Helper built for Apple Silicon and Intel.
-# install.sh and update.sh download the latest one.
+# with glasswork.tar.gz: the theme, the compiled icon, and Glasswork Helper.app built for Apple Silicon and Intel,
+# signed with Developer ID and notarized. install.sh and update.sh download the latest one.
+# Repository secrets it needs:
+#   DEVELOPER_ID_P12           the Developer ID Application certificate and its private key, exported as .p12, in base64
+#   DEVELOPER_ID_P12_PASSWORD  the password the .p12 was exported with
+#   NOTARY_KEY_P8              an App Store Connect API key (.p8) with the Developer role, in base64
+#   NOTARY_KEY_ID              that key's ID
+#   NOTARY_ISSUER_ID           the Issuer ID shown above the keys in App Store Connect
 name: Release
 on:
   push:
@@ -12,9 +18,40 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Load the Developer ID certificate and notary key
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          [[ -n $P12 && -n $P8 ]] || { echo "The signing and notarization secrets aren't set." >&2; exit 1; }
+          keychain=$RUNNER_TEMP/signing.keychain-db
+          password=$(uuidgen)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          print -r -- "$P12" | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/id.p12"
+          print -r -- "$P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ { print $2; exit }')
+          [[ -n $identity ]] || { echo "The certificate isn't a Developer ID Application certificate." >&2; exit 1; }
+          echo "GLASSWORK_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+        shell: zsh {0}
       - name: Check and package
+        env:
+          GLASSWORK_VERSION: ${{ github.ref_name }}
+          GLASSWORK_REQUIRE_NOTARIZED: "1"
+          GLASSWORK_NOTARY_KEY: ${{ runner.temp }}/notary.p8
+          GLASSWORK_NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          GLASSWORK_NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER_ID }}
         run: tools/check.sh
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/glasswork.tar.gz --verify-tag --title "Glasswork $GITHUB_REF_NAME" --generate-notes
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true; rm -f "$RUNNER_TEMP/notary.p8"

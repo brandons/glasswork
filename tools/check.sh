@@ -10,7 +10,7 @@ step() { print -P "%B==>%b $*"; }
 
 step "Syntax"
 node --check "$root/theme/theme.js"
-for script in "$root"/{install,update,uninstall}.sh "$root"/helper/{install,build}.sh "$root"/icon/{install,build}.sh "$root"/tools/*.sh; do
+for script in "$root"/{install,update,uninstall}.sh "$root"/helper/{install,build,bundle}.sh "$root"/icon/{install,build}.sh "$root"/tools/*.sh; do
   zsh -n "$script"
 done
 
@@ -21,11 +21,24 @@ step "Glasswork Helper (Apple Silicon and Intel)"
 step "Release package"
 "$root/tools/package.sh" "$@"
 contents=$(tar -tzf "$root/dist/glasswork.tar.gz")
-for need in install.sh update.sh uninstall.sh theme/user.css theme/theme.js theme/color.ini \
-  helper/install.sh helper/glasswork-helper icon/install.sh icon/compiled/Assets.car icon/compiled/AppIcon.icns; do
+for need in install.sh update.sh uninstall.sh install.ps1 uninstall.ps1 theme/user.css theme/theme.js theme/color.ini \
+  helper/install.sh "helper/Glasswork Helper.app/Contents/MacOS/glasswork-helper" "helper/Glasswork Helper.app/Contents/Info.plist" \
+  icon/install.sh icon/compiled/Assets.car icon/compiled/AppIcon.icns; do
   grep -qx "glasswork/$need" <<<"$contents" || { echo "The package is missing $need." >&2; exit 1; }
 done
 if grep -q "^glasswork/tools/" <<<"$contents"; then echo "The package includes tools/." >&2; exit 1; fi
+unpacked=$(mktemp -d)
+tar -xzf "$root/dist/glasswork.tar.gz" -C "$unpacked"
+helper_app="$unpacked/glasswork/helper/Glasswork Helper.app"
+codesign --verify --strict --deep "$helper_app"
+[[ $(lipo -archs "$helper_app/Contents/MacOS/glasswork-helper") == *arm64*x86_64* || $(lipo -archs "$helper_app/Contents/MacOS/glasswork-helper") == *x86_64*arm64* ]]
+# Releases must carry an app that Gatekeeper accepts as it is: Developer ID, notarized, ticket stapled.
+if [[ -n ${GLASSWORK_REQUIRE_NOTARIZED:-} ]]; then
+  codesign -dvv "$helper_app" 2>&1 | grep -q "Authority=Developer ID Application" || { echo "Glasswork Helper isn't signed with Developer ID." >&2; exit 1; }
+  xcrun stapler validate "$helper_app"
+  spctl --assess --type execute -vv "$helper_app"
+fi
+rm -rf "$unpacked"
 
 step "Install and update from the package"
 sandbox=$(mktemp -d)
