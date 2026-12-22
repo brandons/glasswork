@@ -356,6 +356,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     { key: "smartshuffle", label: "Hide Smart Shuffle and DJ", detail: "Shuffle switches between on and off, and DJ entry points are removed." },
     { key: "preload", label: "Preload on hover", detail: "Artists and albums start loading when the pointer rests on them, so they open sooner.", className: "gw-preload" },
     { key: "lyrics", label: "Fill in missing lyrics", detail: "When Spotify has no lyrics for a song, looks it up on LRCLIB, a free lyrics database. Sends the song's title and artist to lrclib.net.", className: "gw-lrclib" },
+    { key: "refraction", label: "Refraction", detail: "Toolbar buttons bend the page behind them at their edges, like Liquid Glass. Uses a little more graphics power while scrolling.", className: "gw-refraction", mac: true },
     { key: "instantart", label: "Instant artwork", detail: "Artwork appears at once instead of fading in.", className: "gw-instant-art" },
   ];
   // Settings > Theme. Style sets the whole design; everything else works with either style.
@@ -573,6 +574,95 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     }
     if (root.classList.contains("gw-glass-bright") !== bright) root.classList.toggle("gw-glass-bright", bright);
   }
+  // Refraction: each toolbar and library control gets an SVG lens sized to it. Near the rim the displacement map
+  // samples the page from further inside, along the edge's normal, the way a curved glass edge bends
+  // light; the middle shows the page lightly blurred. user.css chains the lens before the glass tone.
+  const LENS_CONTROLS = ".main-globalNav-historyButtons, .spicetify-sc-scroller > div, .main-actionButtons, .main-globalNav-searchContainer > button[aria-label=Home], .main-globalNav-searchInputSection input, .Root__globalNav [data-testid=user-widget-link], .gw-panel-button, .Root__nav-bar .x-filterBox-filterInputContainer, .main-yourLibraryX-headerContent > div:has(> button[aria-label=Create]), .Root__nav-bar button[aria-label=Create], html.gw-player-floating .Root__now-playing-bar";
+  // The middle shows the page lightly frosted; the rim bends it strongly, the floating player's most.
+  // The player bends deeply only at its round ends and in a thin band along its long edges, like Apple
+  // Music's, so the song and controls sit over calm glass.
+  const lensShape = (el) => el.classList.contains("Root__now-playing-bar") ? { bezel: 22, edge: 8, scale: 90, blur: 2.5, spread: 0.05 } : { bezel: 14, edge: 14, scale: 40, blur: 1.5, spread: 0.04 };
+  let lensDefs = null, lensCount = 0;
+  const lensRules = document.createElement("style");
+  lensRules.id = "gw-lens-rules";
+  const lensObserver = new ResizeObserver((entries) => { for (const e of entries) drawLens(e.target); });
+  // Red, green and blue bend by slightly different amounts, so the rim splits color a little, as glass does.
+  const channels = (scale, spread) => ["1 0 0", "0 1 0", "0 0 1"].map((pick, i) => {
+    const [r, g, b] = pick.split(" ");
+    return `<feDisplacementMap in="soft" in2="map" scale="${scale * (1 + spread * i)}" xChannelSelector="R" yChannelSelector="G" result="bent${i}"/><feColorMatrix in="bent${i}" type="matrix" values="${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0" result="c${i}"/>`;
+  }).join("") + '<feComposite in="c0" in2="c1" operator="arithmetic" k2="1" k3="1" result="c01"/><feComposite in="c01" in2="c2" operator="arithmetic" k2="1" k3="1"/>';
+  function drawLens(el) {
+    if (!lensDefs) return;
+    const W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight);
+    const radius = Math.min(H / 2, W / 2, parseFloat(getComputedStyle(el).borderTopLeftRadius) || H / 2);
+    const { bezel, edge, scale, blur, spread } = lensShape(el);
+    // The rim pulls the page from at most 80% of the corner radius inward; any further and it would
+    // reach past the middle and show the page upside down.
+    const pull = Math.min(scale, (1.6 * radius) / (1 + 2 * spread));
+    const key = `${W}x${H}r${radius}`;
+    if (!W || !H || el.dataset.gwLens === key) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const context = canvas.getContext("2d");
+    const map = context.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const px = x + 0.5 - W / 2, py = y + 0.5 - H / 2;
+      const qx = Math.abs(px) - (W / 2 - radius), qy = Math.abs(py) - (H / 2 - radius);
+      let depth, nx, ny;
+      if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); depth = radius - l; nx = qx / l; ny = qy / l; }
+      else if (qx > qy) { depth = radius - qx; nx = 1; ny = 0; }
+      else { depth = radius - qy; nx = 0; ny = 1; }
+      const band = edge + (bezel - edge) * Math.min(1, Math.max(qx, 0) / radius);
+      const t = depth < band ? 1 - Math.max(depth, 0) / band : 0;
+      const bend = t * t;
+      const i = (y * W + x) * 4;
+      map.data[i] = 128 - Math.sign(px) * nx * bend * 127;
+      map.data[i + 1] = 128 - Math.sign(py) * ny * bend * 127;
+      map.data[i + 2] = 128;
+      map.data[i + 3] = 255;
+    }
+    context.putImageData(map, 0, 0);
+    if (!el.dataset.gwLensId) el.dataset.gwLensId = `gw-lens-${lensCount++}`;
+    const id = el.dataset.gwLensId;
+    lensDefs.querySelector(`#${id}`)?.remove();
+    lensDefs.insertAdjacentHTML("beforeend", `<filter id="${id}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" edgeMode="duplicate" result="soft"/><feImage href="${canvas.toDataURL()}" x="0" y="0" width="${W}" height="${H}" result="map"/>${channels(pull, spread)}</filter>`);
+    // In a stylesheet rather than the element's style, which Spotify rewrites on some buttons.
+    if (!lensRules.textContent.includes(`"${id}"`)) lensRules.textContent += `[data-gw-lens-id="${id}"]{--gw-lens:url(#${id})}`;
+    el.dataset.gwLens = key;
+  }
+  function syncLens() {
+    const on = root.classList.contains("gw-refraction") && root.classList.contains("gw-toolbar-mac");
+    if (!on) {
+      if (!lensDefs) return;
+      lensObserver.disconnect();
+      for (const el of document.querySelectorAll("[data-gw-lens]")) delete el.dataset.gwLens;
+      lensDefs.remove();
+      lensRules.remove();
+      lensRules.textContent = "";
+      lensDefs = null;
+      return;
+    }
+    if (!document.body) return;
+    if (!lensDefs) {
+      lensDefs = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      lensDefs.id = "gw-lens-filters";
+      lensDefs.setAttribute("aria-hidden", "true");
+      lensDefs.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
+      document.body.append(lensDefs);
+      document.head.append(lensRules);
+    }
+    for (const el of document.querySelectorAll("[data-gw-lens]")) {
+      if (el.matches(LENS_CONTROLS)) continue;
+      lensObserver.unobserve(el);
+      delete el.dataset.gwLens;
+    }
+    for (const el of document.querySelectorAll(LENS_CONTROLS)) {
+      if (el.dataset.gwLens) continue;
+      lensObserver.observe(el);
+      drawLens(el);
+    }
+  }
   // Toolbar buttons show no tooltips, as in Mac toolbars, whose buttons are icons people already know.
   addEventListener("pointerover", (e) => {
     const over = !!e.target.closest?.(".Root__globalNav, .gw-panel-button, .main-yourLibraryX-header, .gw-library-filter");
@@ -612,12 +702,14 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     for (const key of MAC_SWITCHES) on[key] = look("style") === "mac";
     on.compactheaders = on.compactlibrary = look("density") === "compact";
     on.preload = on.instantart = true;
+    if (!("refraction" in on)) on.refraction = true;
     return on;
   };
 
   function applyFilters() {
     const on = loadFilters();
     for (const { key, className } of FILTERS) root.classList.toggle(className || `gw-hide-${key}`, !!on[key]);
+    syncLens();
     if (window.Spicetify?.Player?.data) loadLyrics();
   }
 
@@ -1416,7 +1508,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
       subheading.textContent = group.title;
       section.append(subheading);
       for (const key of group.items) {
-        if (LOOKS[key]?.mac && look("style") !== "mac") continue;
+        if ((LOOKS[key] || FILTERS.find((f) => f.key === key))?.mac && look("style") !== "mac") continue;
         const row = key === "lightwindow" ? windowRow() : key === "appicon" ? iconRow() : pickers[key] ? pickerRow(key) : switchRow(key);
         if (row) section.append(row);
       }
@@ -1429,7 +1521,7 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     let pending = 0;
     new MutationObserver(() => {
       if (pending) return;
-      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addPanelButton(); tagPanelBars(); addLibraryControls(); addSettings(); }, 50);
+      pending = setTimeout(() => { pending = 0; tagHome(); tagNowPlaying(); tagSocial(); syncSearchPlaceholder(); watchSidebar(); placeAccount(); watchPanel(); syncPageBar(); syncLens(); syncLyricsButton(); renderLyrics(); expandLyricsCard(); addPanelButton(); tagPanelBars(); addLibraryControls(); addSettings(); }, 50);
     }).observe(document.body, { childList: true, subtree: true });
   }
 

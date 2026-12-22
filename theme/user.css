@@ -507,23 +507,24 @@ html.gw-compact-headers .main-entityHeader-imageContainer {
    sidebar) and turns denser when the page under the toolbar is bright (gw-glass-bright, set from
    theme.js), the way Apple's glass adapts, so white glyphs keep reading. */
 html.gw-toolbar-mac {
-  --gw-glass: rgba(255, 255, 255, 0.4);
-  --gw-glass-edge: inset 0 4px 8px rgba(255, 255, 255, 0.25), inset 0 -4px 8px rgba(255, 255, 255, 0.25),
+  --gw-glass: rgba(255, 255, 255, 0.3);
+  --gw-glass-edge: inset 0 4px 8px rgba(255, 255, 255, 0.15), inset 0 -4px 8px rgba(255, 255, 255, 0.15),
     0 0 0 0.5px rgba(0, 0, 0, 0.12);
-  --gw-glass-rim: linear-gradient(#fff, rgba(255, 255, 255, 0.3) 30%, rgba(255, 255, 255, 0) 50%,
-    rgba(255, 255, 255, 0.3) 70%, #fff);
+  /* Lit where the glass curves toward the light, top left and bottom right, like the floating player. */
+  --gw-glass-rim: linear-gradient(170deg, #fff, rgba(255, 255, 255, 0.15) 30% 70%, rgba(255, 255, 255, 0.8));
   --gw-glass-hover: rgba(0, 0, 0, 0.06);
   --gw-hairline-strong: rgba(0, 0, 0, 0.15);
   --gw-glass-glyph: rgba(0, 0, 0, 0.72);
-  --gw-glass-filter: blur(8px) saturate(1.6);
+  --gw-glass-tone: saturate(1.6);
+  --gw-glass-filter: blur(8px) var(--gw-glass-tone);
 }
 html.gw-toolbar-mac:not(.gw-light) {
   --gw-glass: rgba(255, 255, 255, 0.14);
   --gw-glass-edge: inset 0 4px 8px rgba(255, 255, 255, 0.05), inset 0 -4px 8px rgba(255, 255, 255, 0.05),
     0 0 0 0.5px rgba(0, 0, 0, 0.45);
-  --gw-glass-rim: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0) 50%,
-    rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.3));
-  --gw-glass-filter: blur(6px) brightness(0.8) saturate(1.7);
+  --gw-glass-rim: linear-gradient(170deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.06) 30% 70%, rgba(255, 255, 255, 0.35));
+  --gw-glass-tone: saturate(1.5);
+  --gw-glass-filter: blur(8px) var(--gw-glass-tone);
   --gw-glass-hover: rgba(255, 255, 255, 0.1);
   --gw-hairline-strong: rgba(255, 255, 255, 0.18);
   --gw-glass-glyph: rgba(255, 255, 255, 0.85);
@@ -1815,16 +1816,16 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-topBar-background
   height: 64px !important;
 }
 /* Once the title shows, the bar is translucent material over the page rather than Spotify's solid fill,
-   so the toolbar's glass still sees the page scrolling under it. */
+   lightly blurred so the toolbar's glass still sees the page's artwork scrolling under it. */
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-topBar-container[data-gw-titled] .main-topBar-background {
   height: 100% !important;
-  background: rgba(246, 246, 246, 0.72) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
+  background: rgba(246, 246, 246, 0.55) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(1.8);
+  backdrop-filter: blur(4px) saturate(1.8);
   box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.12);
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:not(.gw-light) .main-topBar-container[data-gw-titled] .main-topBar-background {
-  background: rgba(36, 36, 38, 0.62) !important;
+  background: rgba(36, 36, 38, 0.55) !important;
   box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.1);
 }
 html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .main-topBar-overlay {
@@ -1851,8 +1852,8 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .Root__main-view::befor
   inset: 0 0 auto 0;
   height: 72px;
   z-index: 4;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   -webkit-mask: linear-gradient(#000 45%, transparent);
   mask: linear-gradient(#000 45%, transparent);
   pointer-events: none;
@@ -2377,8 +2378,8 @@ html.gw-libraryheader-mac.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes:no
   z-index: -1;
   height: 168px;
   background: var(--gw-edge-tint);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(3px) saturate(1.4);
+  backdrop-filter: blur(3px) saturate(1.4);
   -webkit-mask: linear-gradient(#000 79%, transparent);
   mask: linear-gradient(#000 79%, transparent);
   pointer-events: none;
@@ -2451,8 +2452,8 @@ html.gw-toolbar-mac.gw-searchfield-right.gw-layout-panes .view-homeShortcutsGrid
 }
 .Root__right-sidebar [data-gw-panel-bar][data-gw-scrolled] {
   background: var(--gw-panel-material) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
 }
 /* Content leaving the top of a panel view fades into the strip instead of being cut off. */
 .Root__right-sidebar [data-gw-panel-bar] + *,
@@ -2600,8 +2601,8 @@ html.gw-account-sidebar.gw-account-sidebar.gw-toolbar-mac.gw-layout-panes .Root_
 html.gw-account-sidebar.gw-account-sidebar.gw-toolbar-mac.gw-layout-panes[data-gw-library-under] .Root__globalNav [data-testid=user-widget-link] {
   border-top-color: var(--gw-panel-edge, rgba(127, 127, 127, 0.2)) !important;
   background: var(--gw-bar-tint) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.6) !important;
-  backdrop-filter: blur(20px) saturate(1.6) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.6) !important;
+  backdrop-filter: blur(12px) saturate(1.6) !important;
 }
 html.gw-account-sidebar.gw-account-sidebar.gw-toolbar-mac.gw-layout-panes .Root__globalNav [data-testid=user-widget-link]:hover {
   background: rgba(127, 127, 127, 0.08) !important;
@@ -2620,7 +2621,18 @@ html.gw-toolbar-mac.gw-layout-panes:not(.gw-light) .Root__globalNav [data-testid
 
 html.gw-toolbar-mac.gw-glass-bright:not(.gw-light) .Root__globalNav {
   --gw-glass: rgba(255, 255, 255, 0.16);
-  --gw-glass-filter: blur(8px) brightness(0.5) saturate(1.4);
+  --gw-glass-tone: brightness(0.5) saturate(1.4);
+  --gw-glass-filter: blur(8px) var(--gw-glass-tone);
+}
+/* Refraction (Settings > Theme): toolbar and library glass bends the page near its rim, like Liquid Glass, through a
+   lens filter theme.js draws for each control's size (--gw-lens). */
+html.gw-toolbar-mac.gw-refraction [data-gw-lens] {
+  -webkit-backdrop-filter: var(--gw-lens) var(--gw-glass-tone) !important;
+  backdrop-filter: var(--gw-lens) var(--gw-glass-tone) !important;
+}
+html.gw-toolbar-mac.gw-refraction.gw-player-floating .Root__now-playing-bar[data-gw-lens] {
+  -webkit-backdrop-filter: var(--gw-lens) var(--gw-player-tone) !important;
+  backdrop-filter: var(--gw-lens) var(--gw-player-tone) !important;
 }
 
 html.gw-toolbar-mac.gw-toolbar-tips-off [data-tippy-root]:has(.main-contextMenu-tippy) {
@@ -2757,8 +2769,8 @@ dialog.gw-alert {
   border-radius: 22px;
   color: #1d1d1f;
   background: rgba(246, 246, 246, 0.9);
-  -webkit-backdrop-filter: blur(30px) saturate(1.8);
-  backdrop-filter: blur(30px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 16px 48px rgba(0, 0, 0, 0.28);
   font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro", sans-serif;
   -webkit-app-region: no-drag;
@@ -2960,8 +2972,8 @@ html.gw-controls-mac :is(.main-card-PlayButtonContainer, .view-homeShortcutsGrid
   background: rgba(0, 0, 0, 0.42) !important;
   color: #ffffff !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
+  -webkit-backdrop-filter: blur(8px) saturate(1.6);
+  backdrop-filter: blur(8px) saturate(1.6);
   transform: none !important;
 }
 html.gw-controls-mac :is(.main-card-PlayButtonContainer, .view-homeShortcutsGrid-PlayButtonContainer) button[data-encore-id=buttonPrimary]:hover > span {
