@@ -55,7 +55,7 @@ Everything can be turned on or off in Settings > Theme.
 ## Extras
 
 - **Glasswork Helper**: a small macOS login item. Optional but needed for automatic light/dark switching and for
-  reapplying the theme after Spotify updates.
+  reapplying the theme after Spotify updates. It comes signed with Developer ID and notarized by Apple.
 - **App icon**: macOS 26 style icon. The original is backed up and restored if you turn it off.
 - **Window frame follows light and dark mode**: Spotify's window and title bar are set to dark by default. This changes the app and re-signs it (ad-hoc, no developer account needed). Spotify may ask for
   keychain access once.
@@ -104,7 +104,9 @@ cd glasswork
 ```
 
 Edit `theme/`, then `spicetify refresh`. `tools/check.sh` runs the CI checks. Tagging `v*` publishes
-a release.
+a release, with Glasswork Helper signed and notarized using the secrets listed in
+`.github/workflows/release.yml`. Installing from a clone builds the helper and signs it with your own
+developer identity, or ad hoc if you don't have one.
 
 ## License
 
