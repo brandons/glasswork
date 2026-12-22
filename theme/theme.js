@@ -419,8 +419,20 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     const nav = document.querySelector(".Root__nav-bar");
     if (!nav) return;
     const r = nav.getBoundingClientRect();
-    root.style.setProperty("--gw-sidebar-left", `${r.left}px`);
-    root.style.setProperty("--gw-sidebar-width", `${r.width}px`);
+    // Spotify's expanded Now Playing view hides the page and slides the library off the window's left
+    // edge. The toolbar then only needs to clear the window controls, and the view (the grid item in the
+    // library's row) runs under the toolbar and the player like a page.
+    const main = document.querySelector(".Root__main-view");
+    const expanded = !!main && getComputedStyle(main).display === "none";
+    if (expanded !== root.classList.contains("gw-np-expanded")) {
+      root.classList.toggle("gw-np-expanded", expanded);
+      syncPanelWidth();
+    }
+    const view = expanded ? [...(nav.parentElement?.children || [])].find((c) => !/\bRoot__/.test(c.className) && ("gwNpExpanded" in c.dataset || getComputedStyle(c).gridRowStart === "left-sidebar")) : null;
+    for (const old of document.querySelectorAll("[data-gw-np-expanded]")) if (old !== view) delete old.dataset.gwNpExpanded;
+    if (view) view.dataset.gwNpExpanded = "";
+    root.style.setProperty("--gw-sidebar-left", `${expanded ? 0 : r.left}px`);
+    root.style.setProperty("--gw-sidebar-width", `${expanded ? 68 : r.width}px`);
     root.style.setProperty("--gw-sidebar-bottom", `${innerHeight - r.bottom}px`);
     // The page runs under the library by its width (user.css), except when Spotify widens the library
     // over the whole window, where that would feed back into the library's own width.
@@ -432,9 +444,16 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     if (collapsed !== root.classList.contains("gw-sidebar-collapsed")) root.classList.toggle("gw-sidebar-collapsed", collapsed);
     requestAnimationFrame(fitSearch);
   }
-  let observedNav = null;
+  let observedNav = null, observedMain = null;
   const navObserver = new ResizeObserver(placeAccount);
   function watchSidebar() {
+    // The expanded Now Playing view hides the page (it drops to no size) without adding elements of its own.
+    const main = document.querySelector(".Root__main-view");
+    if (main && main !== observedMain) {
+      if (observedMain) navObserver.unobserve(observedMain);
+      navObserver.observe(main);
+      observedMain = main;
+    }
     const nav = document.querySelector(".Root__nav-bar");
     if (!nav || nav === observedNav) return;
     if (observedNav) navObserver.unobserve(observedNav);
@@ -447,7 +466,8 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
   let observedPanel = null;
   function syncPanelWidth() {
     const panel = document.querySelector(".Root__right-sidebar");
-    const open = panel?.querySelector(".Root__right-sidebar-expanded");
+    // The expanded Now Playing view covers the panel.
+    const open = panel?.querySelector(".Root__right-sidebar-expanded") && !root.classList.contains("gw-np-expanded");
     const width = `${open ? Math.round(panel.getBoundingClientRect().width) : 0}px`;
     if (root.style.getPropertyValue("--gw-panel-width") !== width) root.style.setProperty("--gw-panel-width", width);
     // The panel button rests 50px from the toolbar's end (94px with the account there) and slides left

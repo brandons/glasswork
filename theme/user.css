@@ -3165,3 +3165,17 @@ html.gw-controls-mac .main-actionBar-ActionBarRow button:is([data-encore-id=butt
 html.gw-controls-mac .main-actionBar-ActionBarRow button[aria-label^="Disable Shuffle"] {
   color: var(--essential-bright-accent) !important;
 }
+
+/* Spotify's expanded Now Playing view (theme.js tags it, data-gw-np-expanded): it fills the window under
+   the toolbar and the floating player, as pages do, instead of sitting in a box between dark bands. */
+html.gw-toolbar-mac.gw-np-expanded [data-gw-np-expanded] {
+  grid-row: top-banner / now-playing-bar-end !important;
+  z-index: 4 !important;
+}
+/* The view's title and buttons sit just below the toolbar rather than under it. */
+html.gw-toolbar-mac.gw-np-expanded [data-gw-np-expanded] > :first-child {
+  translate: 0 52px;
+}
+html.gw-toolbar-mac.gw-np-expanded .Root__globalNav [data-testid=user-widget-link] {
+  visibility: hidden !important;
+}
