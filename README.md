@@ -16,29 +16,24 @@ Needs the Spotify app from spotify.com. Installs Spicetify if you don't have it.
 
 ### Windows
 
-Glasswork is made on a Mac and hasn't been tested on Windows yet. In PowerShell, install Spicetify if you
-don't have it, then put the theme in Spicetify's Themes folder and apply it:
+In PowerShell:
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/spicetify/cli/main/install.ps1 | iex
-iwr https://github.com/brandons/glasswork/releases/latest/download/glasswork.tar.gz -OutFile "$env:TEMP\glasswork.tar.gz"
-tar -xzf "$env:TEMP\glasswork.tar.gz" -C $env:TEMP
-Remove-Item -Recurse -Force "$env:APPDATA\spicetify\Themes\Glasswork" -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$env:APPDATA\spicetify\Themes" | Out-Null
-Move-Item "$env:TEMP\glasswork\theme" "$env:APPDATA\spicetify\Themes\Glasswork"
-spicetify config current_theme Glasswork color_scheme Base inject_theme_js 1 inject_css 1 replace_colors 1
-spicetify backup apply
+iwr -useb https://raw.githubusercontent.com/brandons/glasswork/main/install.ps1 | iex
 ```
 
-Needs the Spotify app from spotify.com, not the Microsoft Store version. Light mode doesn't follow
-Windows automatically, so the toolbar gets a light and dark button instead. The extras below are
-macOS only.
+Needs the Spotify app from spotify.com, not the Microsoft Store version. Installs Spicetify if you
+don't have it. Light mode doesn't follow Windows automatically, so the toolbar gets a light and dark
+button instead, and the extras below are macOS only. Glasswork is made on a Mac and hasn't been tried
+on a Windows PC yet, so open an issue if something looks wrong.
 
 ### Spicetify Marketplace
 
-Glasswork is also in the Spicetify Marketplace, on macOS and Windows. That installs the theme alone,
-without Glasswork Helper, so light mode won't follow your Mac automatically and the theme needs
-`spicetify backup apply` after Spotify updates. The script above adds the helper.
+Glasswork is also in the Spicetify Marketplace, on macOS and Windows. If you already have Spicetify
+and the Marketplace, open it in Spotify, search for Glasswork and click Install. On a Mac that leaves
+out Glasswork Helper, so light mode won't follow your Mac automatically and the theme needs
+`spicetify backup apply` after Spotify updates; the macOS script above adds the helper. On Windows
+you lose nothing.
 
 ## Features
 
@@ -75,7 +70,7 @@ On macOS:
 zsh ~/Library/Application\ Support/Glasswork/app/update.sh
 ```
 
-On Windows, run the Windows install commands again.
+On Windows, run the install line again.
 
 ## Uninstall
 
@@ -88,9 +83,7 @@ zsh ~/Library/Application\ Support/Glasswork/app/uninstall.sh
 On Windows, in PowerShell:
 
 ```powershell
-spicetify config current_theme " "
-spicetify apply
-Remove-Item -Recurse -Force "$env:APPDATA\spicetify\Themes\Glasswork"
+iwr -useb https://raw.githubusercontent.com/brandons/glasswork/main/uninstall.ps1 | iex
 ```
 
 Spicetify is left installed.
