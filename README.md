@@ -1,6 +1,6 @@
 # Glasswork
 
-A Spicetify theme that brings Liquid Glass and other macOS aesthetics to Spotify.
+A [Spicetify](https://spicetify.app) theme that brings Liquid Glass and other macOS aesthetics to Spotify.
 
 ![Glasswork in dark and light mode](screenshots/artist-split.jpg)
 
@@ -29,7 +29,7 @@ on a Windows PC yet, so open an issue if something looks wrong.
 
 ### Spicetify Marketplace
 
-Glasswork is also in the Spicetify Marketplace, on macOS and Windows. If you already have Spicetify
+Glasswork is also in the [Spicetify Marketplace](https://github.com/spicetify/marketplace), on macOS and Windows. If you already have Spicetify
 and the Marketplace, open it in Spotify, search for Glasswork and click Install. On a Mac that leaves
 out Glasswork Helper, so light mode won't follow your Mac automatically and the theme needs
 `spicetify backup apply` after Spotify updates; the macOS script above adds the helper. On Windows
