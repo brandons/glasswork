@@ -39,7 +39,8 @@ you lose nothing.
 
 - Light mode that follows your macOS system appearance
 - Glass toolbar buttons and glass music player
-- Floating or docked player
+- The floating player is optional: switch Settings > Theme > Player to Docked for a full-width bar
+  along the bottom, like Spotify's own
 - Mac-style menus, switches and system font
 - Finder shortcuts: ⌘[ / ⌘] for back and forward, ⌃⌘S to toggle the sidebar
 - Hide podcasts, audiobooks, promos, Smart Shuffle, DJ and Jam
@@ -49,6 +50,7 @@ you lose nothing.
 Everything can be turned on or off in Settings > Theme.
 
 ![Albums scrolling under the glass sidebars, toolbar and player](screenshots/shelves-split.jpg)
+![The docked player in dark and light mode](screenshots/player-docked-split.jpg)
 ![Album page in light mode](screenshots/album-light.jpg)
 ![Theme settings in dark mode](screenshots/settings-dark.jpg)
 
