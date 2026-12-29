@@ -66,13 +66,19 @@ macOS may ask you to allow Glasswork Helper under Privacy & Security > App Manag
 
 ## Update
 
-On macOS:
+The installer offers automatic updates, and they're on unless you say no. A background job checks for
+a new release twice a day and installs it without restarting Spotify, so it loads the next time you
+open Spotify. Settings > Theme shows which version you have and whether a newer one is out.
+
+To update by hand on macOS:
 
 ```sh
 zsh ~/Library/Application\ Support/Glasswork/app/update.sh
 ```
 
-On Windows, run the install line again.
+Add `--enable` or `--disable` to turn automatic updates on or off. On Windows, run the install line
+again; it asks about automatic updates each time. Marketplace installs load the theme from this
+repository whenever Spotify starts, so they're always current.
 
 ## Uninstall
 
