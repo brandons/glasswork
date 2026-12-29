@@ -8,6 +8,8 @@ support="$HOME/Library/Application Support/Glasswork"
 path=("$HOME/.spicetify" /opt/homebrew/bin /usr/local/bin $path)
 
 "$here/helper/install.sh" uninstall
+launchctl bootout "gui/$(id -u)/local.spicetify.glasswork.update" 2>/dev/null || true
+rm -f "$HOME/Library/LaunchAgents/local.spicetify.glasswork.update.plist"
 "$here/icon/install.sh" restore
 
 # The window frame option renames one switch in Spotify's binary; rename it back and sign the app again.

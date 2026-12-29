@@ -19,6 +19,12 @@ if [[ ${1:-} == --worktree ]]; then
   rm -f "$index"
 fi
 git -C "$root" archive --format=tar --prefix=glasswork/ "$tree" | tar -x -C "$stage"
+# The release tag (GLASSWORK_VERSION, set by the release workflow) goes in VERSION, which the update scripts
+# compare with the latest release, and in theme.js, which shows it in Settings > Theme.
+version=${GLASSWORK_VERSION:-dev}
+print -r -- "$version" > "$stage/glasswork/VERSION"
+perl -pi -e "s/^  const VERSION = \"dev\";/  const VERSION = \"$version\";/" "$stage/glasswork/theme/theme.js"
+grep -q "^  const VERSION = \"$version\";" "$stage/glasswork/theme/theme.js" || { echo "theme.js has no VERSION line to stamp." >&2; exit 1; }
 "$root/helper/bundle.sh" "$stage/glasswork/helper" "${GLASSWORK_SIGN_IDENTITY:-}"
 [[ -n ${GLASSWORK_NOTARY_KEY:-} ]] && "$root/tools/notarize.sh" "$stage/glasswork/helper/Glasswork Helper.app"
 mkdir -p "$root/dist"

@@ -1,8 +1,9 @@
 #!/bin/zsh
 # Installs Glasswork: Spicetify (if needed), the theme, and optionally the helper and the app icon.
-# Usage: ./install.sh                          asks about each optional part
-#        ./install.sh --helper --icon --window installs everything without asking
-#        ./install.sh --theme-only             theme only, no questions
+# Usage: ./install.sh                                        asks about each optional part
+#        ./install.sh --auto-update --helper --icon --window installs everything without asking
+#        ./install.sh --theme-only                           theme only, no questions
+#        --no-auto-update                                    skips automatic updates without asking
 set -euo pipefail
 repo=${GLASSWORK_REPO:-brandons/glasswork}
 here=${0:A:h}
@@ -21,13 +22,15 @@ if [[ ! -f ${0:A} || ! -d $here/theme ]]; then
   if { : </dev/tty; } 2>/dev/null; then exec zsh "$dest/install.sh" "$@" </dev/tty; else exec zsh "$dest/install.sh" "$@"; fi
 fi
 spotify=${GLASSWORK_SPOTIFY:-/Applications/Spotify.app}
-want_helper="" want_icon="" want_window=""
+want_updates="" want_helper="" want_icon="" want_window=""
 for arg in "$@"; do
   case $arg in
     --helper) want_helper=yes ;;
     --icon) want_icon=yes ;;
     --window) want_window=yes ;;
-    --theme-only) want_helper=no want_icon=no want_window=no ;;
+    --auto-update) want_updates=yes ;;
+    --no-auto-update) want_updates=no ;;
+    --theme-only) want_updates=${want_updates:-no} want_helper=no want_icon=no want_window=no ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -39,6 +42,12 @@ ask() {
   local reply
   read -r "reply?$1 [y/N] "
   [[ $reply == [yY]* ]]
+}
+ask_yes() {
+  [[ -t 0 ]] || return 1
+  local reply
+  read -r "reply?$1 [Y/n] "
+  [[ $reply != [nN]* ]]
 }
 
 [[ $(uname) == Darwin ]] || fail "Glasswork is a theme for Spotify on macOS."
@@ -65,6 +74,19 @@ mkdir -p "$themes"
 [[ -L "$themes/Glasswork" ]] || rm -rf "$themes/Glasswork"
 ln -sfn "$here/theme" "$themes/Glasswork"
 spicetify config current_theme Glasswork color_scheme Base inject_theme_js 1 inject_css 1 replace_colors 1 >/dev/null
+
+if [[ -z $want_updates ]]; then
+  print -P "\n%BAutomatic updates%b (recommended)"
+  print "A background job checks GitHub for a new Glasswork release twice a day and installs it. Spotify isn't"
+  print "restarted; the update loads the next time you open it. Settings > Theme shows which version you have."
+  ask_yes "Keep Glasswork up to date automatically?" && want_updates=yes || want_updates=no
+fi
+if [[ $want_updates == yes ]]; then
+  say "Turning on automatic updates"
+  zsh "$here/update.sh" --enable >/dev/null
+else
+  zsh "$here/update.sh" --disable >/dev/null
+fi
 
 say "Applying the theme (Spotify restarts)"
 spicetify backup apply 2>/dev/null || spicetify apply 2>/dev/null || spicetify restore backup apply
@@ -125,4 +147,8 @@ fi
 
 print
 say "Done. In Spotify, open Settings > Theme to choose the Mac or Spotify style and change any of these options."
-print "To update later, run: zsh \"$here/update.sh\""
+if [[ $want_updates == yes ]]; then
+  print "Glasswork updates itself. To turn that off, run: zsh \"$here/update.sh\" --disable"
+else
+  print "To update later, run: zsh \"$here/update.sh\" (add --enable to update automatically)"
+fi

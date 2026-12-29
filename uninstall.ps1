@@ -21,6 +21,8 @@
 
     $theme = Join-Path $userdata 'Themes\Glasswork'
     if (Test-Path $theme) { Remove-Item -Recurse -Force $theme }
+    Unregister-ScheduledTask -TaskName 'Glasswork update' -Confirm:$false -ErrorAction SilentlyContinue
+    if (Test-Path "$env:LOCALAPPDATA\Glasswork") { Remove-Item -Recurse -Force "$env:LOCALAPPDATA\Glasswork" }
     Say 'Glasswork is removed. Spicetify is still installed; run "spicetify restore" to take it out of Spotify too.'
   } catch {
     Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red

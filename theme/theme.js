@@ -2,6 +2,10 @@
 // Spotify forces its web view into dark mode, so prefers-color-scheme always reports dark.
 // The glasswork-helper helper (see install.sh) serves the real system appearance on localhost.
 (function Glasswork() {
+  // Stamped by tools/package.sh (the release tag) and by the install and update scripts (whether a background
+  // job installs new releases). A copy loaded straight from the repository, as the Marketplace does, stays "dev".
+  const VERSION = "dev";
+  const UPDATES = "manual";
   const ENDPOINT = "http://127.0.0.1:47391";
   const root = document.documentElement;
   const LIGHT_CLASS = "gw-light";
@@ -1585,8 +1589,60 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
         if (row) section.append(row);
       }
     }
+    if (VERSION !== "dev") {
+      const windows = /Windows/.test(navigator.userAgent);
+      const how = windows
+        ? "run the install line from the README again in PowerShell"
+        : "run zsh ~/Library/Application\\ Support/Glasswork/app/update.sh in Terminal";
+      const status = latestRelease
+        ? UPDATES === "auto"
+          ? `Version ${latestRelease} is out. It installs on its own and loads the next time Spotify opens.`
+          : `Version ${latestRelease} is available. To update, ${how}.`
+        : UPDATES === "auto"
+          ? "Up to date. New versions install on their own."
+          : `Up to date. Updates don't install on their own; to update later, ${how}.`;
+      const subheading = document.createElement("h3");
+      subheading.className = "e-101111-text encore-text-body-small-bold encore-internal-color-text-subdued gw-settings-group";
+      subheading.textContent = "Updates";
+      const { row } = baseSwitch("version", `Glasswork ${VERSION}`, status);
+      row.children[1].style.visibility = "hidden";
+      section.append(subheading, row);
+    }
     const display = [...page.querySelectorAll(":scope > div > h2")].find((h) => h.textContent.trim() === "Display");
     (display ? display.parentElement : templateSection).after(section);
+  }
+
+  // Script installs only: says when an update has loaded, and when one is out that won't install on its own.
+  const RELEASES = "https://api.github.com/repos/brandons/glasswork/releases/latest";
+  let latestRelease = null;
+  const newer = (a, b) => {
+    const parts = (v) => v.replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const [x, y] = [parts(a), parts(b)];
+    for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    return false;
+  };
+  async function checkForUpdates() {
+    if (VERSION === "dev") return;
+    const seen = localStorage.getItem("gw:version");
+    localStorage.setItem("gw:version", VERSION);
+    if (seen && seen !== VERSION) Spicetify.showNotification(`Glasswork updated to ${VERSION}`);
+    let cached = {};
+    try { cached = JSON.parse(localStorage.getItem("gw:latest")) || {}; } catch {}
+    if (!cached.tag || Date.now() - cached.at > 12 * 3600e3) {
+      try {
+        const response = await fetch(RELEASES);
+        if (response.ok) {
+          cached = { tag: (await response.json()).tag_name, at: Date.now() };
+          localStorage.setItem("gw:latest", JSON.stringify(cached));
+        }
+      } catch {}
+    }
+    if (!cached.tag || !newer(cached.tag, VERSION)) return;
+    latestRelease = cached.tag;
+    if (UPDATES === "manual" && localStorage.getItem("gw:notified") !== latestRelease) {
+      localStorage.setItem("gw:notified", latestRelease);
+      Spicetify.showNotification(`Glasswork ${latestRelease} is available. Settings > Theme shows how to update.`);
+    }
   }
 
   function watchPages() {
@@ -1626,5 +1682,6 @@ html.${LIGHT_CLASS} .main-trackInfo-overlay, html.${LIGHT_CLASS} .main-trackInfo
     watchMiniPlayer();
     connect();
     reportWindowError();
+    setTimeout(checkForUpdates, 5000);
   })();
 })();
